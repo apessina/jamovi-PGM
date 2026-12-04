@@ -3,7 +3,7 @@ name:  gcurve
 title: Growth Curve Modeling
 menuGroup: Growth
 menuTitle: Curve Modeling
-version: '0.10.2'
+version: '0.11.0'
 jas: '1.2'
 
 description:
@@ -117,7 +117,8 @@ options:
       description:
           ui: >
             define whether the Unified growth-model family is expressed using
-            inflection time (Ti) or initial value (W0).
+            inflection time (Ti) or the fitted response at time zero (W0).
+            For Double, W0 refers to the total curve.
           R: >
             one of `'Ti'`, or `'W0'`
 
@@ -127,12 +128,14 @@ options:
       options:
         - name: single
           title: Single
+        - name: double
+          title: Double
       default: single
       description:
           ui: >
             define the number of phases for the selected model family.
           R: >
-            one of `'single'`
+            one of `'single'` or `'double'`
 
     - name: modeling
       title: Models Setup
@@ -216,12 +219,12 @@ options:
     - name: fixedTerms
       title: Parameters
       type: Array
-      default:
+      default: &firstPhaseRows
         - { param: A,  terms: [] }
         - { param: K,  terms: [] }
         - { param: Ti, terms: [] }
         - { param: d,  terms: [] }
-      template:
+      template: &effectTerms
           type: Group
           elements:
             - name: param
@@ -233,31 +236,24 @@ options:
             define the fixed-effect terms assigned to each estimated growth
             parameter. Main effects and interaction terms are supported.
           R: >
-            fixed-effect terms assigned to A, K, Ti/W0 and d, respectively
+            fixed-effect terms assigned by parameter name. For Double, use
+            A1, K1, d1, A2, K2, d2 and either Ti1/Ti2 or W0/deltaTi.
+            Terms for Ti2 act on the positive interval between phases.
+            Second-phase terms can also be supplied in `fixedTerms2`.
 
     - name: randomGroups
       title: Parameters
       type: Array
-      default:
-        - { param: A,  terms: [] }
-        - { param: K,  terms: [] }
-        - { param: Ti, terms: [] }
-        - { param: d,  terms: [] }
-      template:
-          type: Group
-          elements:
-            - name: param
-              type: String
-            - name: terms
-              type: Terms
+      default: *firstPhaseRows
+      template: *effectTerms
       description:
           ui: >
             define the random-effects grouping terms assigned to each estimated
             growth parameter. Multiple nested levels and composite grouping 
             terms are supported.
           R: >
-            random-effects grouping terms assigned to A, K, Ti/W0 and d, 
-            respectively
+            random-effects grouping terms assigned by parameter name, as for
+            `fixedTerms`. Second-phase groups can also be supplied in `randomGroups2`.
 
     - name: gofMetrics
       title: Goodness of Fit
@@ -492,7 +488,7 @@ options:
     - name: growthRightAxisFunc
       title: Function
       type: List
-      options:
+      options: &growthPlotFunctions
         - title: OGF
           name:  ogf
         - title: Growth rate
@@ -517,7 +513,7 @@ options:
     - name: growthRightAxisLine
       title: Line
       type: List
-      options:
+      options: &growthPlotLineStyles
         - title: Solid
           name:  solid
         - title: Dashed
@@ -534,7 +530,7 @@ options:
     - name: growthRightAxisColor
       title: Color
       type: List
-      options:
+      options: &growthPlotColors
         - title: Orange
           name:  orange
         - title: Blue
@@ -569,17 +565,7 @@ options:
     - name: growthNoAxisFunc
       title: Function
       type: List
-      options:
-        - title: OGF
-          name:  ogf
-        - title: Growth rate
-          name:  growthRate
-        - title: Acceleration
-          name:  acceleration
-        - title: Squared rate
-          name:  squaredRate
-        - title: Weighted rate²
-          name:  gfSquaredRate
+      options: *growthPlotFunctions
       default: ogf
       description:
           ui: >
@@ -594,11 +580,7 @@ options:
     - name: growthNoAxisLine
       title: Line
       type: List
-      options:
-        - title: Solid
-          name:  solid
-        - title: Dashed
-          name:  dashed
+      options: *growthPlotLineStyles
       default: solid
       description:
           ui: >
@@ -611,17 +593,7 @@ options:
     - name: growthNoAxisColor
       title: Color
       type: List
-      options:
-        - title: Orange
-          name:  orange
-        - title: Blue
-          name:  blue    
-        - title: Dark blue
-          name:  darkblue            
-        - title: Dark green
-          name:  darkgreen
-        - title: Black
-          name:  black
+      options: *growthPlotColors
       default: darkgreen
       description:
           ui: >
@@ -715,5 +687,26 @@ options:
           R: >
             a number between 1 and 30 (default: 20), multiplication factor for 
             the time vector used in plots and critical points
+
+    # Keep the existing positional arguments of gcurve() in order.
+    - name: fixedTerms2
+      title: Parameters
+      type: Array
+      hidden: true
+      default: []
+      template: *effectTerms
+      description:
+          R: >
+            fixed-effect terms for the second phase of a Double model, by parameter name.
+
+    - name: randomGroups2
+      title: Parameters
+      type: Array
+      hidden: true
+      default: []
+      template: *effectTerms
+      description:
+          R: >
+            random-effects grouping terms for the second phase of a Double model, by parameter name.
 
 ...

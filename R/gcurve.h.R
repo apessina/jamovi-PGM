@@ -52,7 +52,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             growthComparisonPlots = FALSE,
             comparisonRightFunc = "none",
             plotsElements = NULL,
-            timeAxisFactor = 20, ...) {
+            timeAxisFactor = 20,
+            fixedTerms2 = list(),
+            randomGroups2 = list(), ...) {
 
             super$initialize(
                 package="PGM",
@@ -105,7 +107,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 "modelPhase",
                 modelPhase,
                 options=list(
-                    "single"),
+                    "single",
+                    "double"),
                 default="single")
             private$..modeling <- jmvcore::OptionArray$new(
                 "modeling",
@@ -383,6 +386,36 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 min=1,
                 max=30,
                 default=20)
+            private$..fixedTerms2 <- jmvcore::OptionArray$new(
+                "fixedTerms2",
+                fixedTerms2,
+                hidden=TRUE,
+                default=list(),
+                template=jmvcore::OptionGroup$new(
+                    "fixedTerms2",
+                    NULL,
+                    elements=list(
+                        jmvcore::OptionString$new(
+                            "param",
+                            NULL),
+                        jmvcore::OptionTerms$new(
+                            "terms",
+                            NULL))))
+            private$..randomGroups2 <- jmvcore::OptionArray$new(
+                "randomGroups2",
+                randomGroups2,
+                hidden=TRUE,
+                default=list(),
+                template=jmvcore::OptionGroup$new(
+                    "randomGroups2",
+                    NULL,
+                    elements=list(
+                        jmvcore::OptionString$new(
+                            "param",
+                            NULL),
+                        jmvcore::OptionTerms$new(
+                            "terms",
+                            NULL))))
 
             self$.addOption(private$..deps)
             self$.addOption(private$..time)
@@ -423,6 +456,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$.addOption(private$..comparisonRightFunc)
             self$.addOption(private$..plotsElements)
             self$.addOption(private$..timeAxisFactor)
+            self$.addOption(private$..fixedTerms2)
+            self$.addOption(private$..randomGroups2)
         }),
     active = list(
         deps = function() private$..deps$value,
@@ -463,7 +498,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         growthComparisonPlots = function() private$..growthComparisonPlots$value,
         comparisonRightFunc = function() private$..comparisonRightFunc$value,
         plotsElements = function() private$..plotsElements$value,
-        timeAxisFactor = function() private$..timeAxisFactor$value),
+        timeAxisFactor = function() private$..timeAxisFactor$value,
+        fixedTerms2 = function() private$..fixedTerms2$value,
+        randomGroups2 = function() private$..randomGroups2$value),
     private = list(
         ..deps = NA,
         ..time = NA,
@@ -503,7 +540,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         ..growthComparisonPlots = NA,
         ..comparisonRightFunc = NA,
         ..plotsElements = NA,
-        ..timeAxisFactor = NA)
+        ..timeAxisFactor = NA,
+        ..fixedTerms2 = NA,
+        ..randomGroups2 = NA)
 )
 
 gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
@@ -517,6 +556,7 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         modelEval = function() private$.items[["modelEval"]],
         aucTable = function() private$.items[["aucTable"]],
         critPointsTable = function() private$.items[["critPointsTable"]],
+        critPoints = function() private$.items[["critPoints"]],
         residualPlot = function() private$.items[["residualPlot"]],
         growthPlot = function() private$.items[["growthPlot"]],
         growthComparisonPlot = function() private$.items[["growthComparisonPlot"]]),
@@ -545,7 +585,9 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "modelPhase",
                     "modeling",
                     "fixedTerms",
-                    "randomGroups"),
+                    "randomGroups",
+                    "fixedTerms2",
+                    "randomGroups2"),
                 columns=list(
                     list(
                         `name`="var", 
@@ -590,6 +632,8 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "modeling",
                     "fixedTerms",
                     "randomGroups",
+                    "fixedTerms2",
+                    "randomGroups2",
                     "parTables"),
                 columns=list(
                     list(
@@ -623,7 +667,9 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "modelPhase",
                     "modeling",
                     "fixedTerms",
-                    "randomGroups"),
+                    "randomGroups",
+                    "fixedTerms2",
+                    "randomGroups2"),
                 columns=list(
                     list(
                         `name`="var", 
@@ -667,6 +713,8 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                 "modeling",
                                 "fixedTerms",
                                 "randomGroups",
+                                "fixedTerms2",
+                                "randomGroups2",
                                 "gofMetrics"),
                             columns=list(
                                 list(
@@ -711,6 +759,8 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                 "modeling",
                                 "fixedTerms",
                                 "randomGroups",
+                                "fixedTerms2",
+                                "randomGroups2",
                                 "errorMetrics"),
                             columns=list(
                                 list(
@@ -755,6 +805,8 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "modeling",
                     "fixedTerms",
                     "randomGroups",
+                    "fixedTerms2",
+                    "randomGroups2",
                     "aucFunction",
                     "aucInterval",
                     "aucLower",
@@ -815,7 +867,7 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="critPointsTable",
                 title="Critical Points",
-                visible="(iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0 || length(asyPoints) > 0)",
+                visible="(modelPhase:single && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0 || length(asyPoints) > 0))",
                 clearWith=list(
                     "deps",
                     "time",
@@ -825,6 +877,8 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "modeling",
                     "fixedTerms",
                     "randomGroups",
+                    "fixedTerms2",
+                    "randomGroups2",
                     "iPoints",
                     "lagPoints",
                     "ogfPoints",
@@ -880,16 +934,180 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     list(
                         `name`="F3", 
                         `type`="number", 
-                        `visible`="(asyPoints:ogf3)"),
+                        `visible`="(modelPhase:single && asyPoints:ogf3)"),
                     list(
                         `name`="PDA", 
                         `type`="number", 
-                        `visible`="(asyPoints:pda)")),
+                        `visible`="(modelPhase:single && asyPoints:pda)")),
                 refs=list(
                     "pgm",
                     "ppfm",
                     "paa",
                     "pda")))
+            self$add(R6::R6Class(
+                inherit = jmvcore::Group,
+                active = list(
+                    phase1Table = function() private$.items[["phase1Table"]],
+                    phase2Table = function() private$.items[["phase2Table"]]),
+                private = list(),
+                public=list(
+                    initialize=function(options) {
+                        super$initialize(
+                            options=options,
+                            name="critPoints",
+                            title="Critical Points")
+                        self$add(jmvcore::Table$new(
+                            options=options,
+                            name="phase1Table",
+                            title="First Phase",
+                            visible="(iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0)",
+                            clearWith=list(
+                                "deps",
+                                "time",
+                                "corrGroups",
+                                "modelParam",
+                                "modelPhase",
+                                "modeling",
+                                "fixedTerms",
+                                "randomGroups",
+                                "fixedTerms2",
+                                "randomGroups2",
+                                "iPoints",
+                                "lagPoints",
+                                "ogfPoints",
+                                "accPoints",
+                                "asyPoints",
+                                "thValue",
+                                "timeAxisFactor"),
+                            columns=list(
+                                list(
+                                    `name`="var", 
+                                    `title`="", 
+                                    `type`="text"),
+                                list(
+                                    `name`="Axis", 
+                                    `type`="text"),
+                                list(
+                                    `name`="F0", 
+                                    `type`="number", 
+                                    `visible`="(lagPoints:ogf0)"),
+                                list(
+                                    `name`="PAA", 
+                                    `type`="number", 
+                                    `visible`="(lagPoints:paa)"),
+                                list(
+                                    `name`="Tangent", 
+                                    `type`="number", 
+                                    `visible`="(lagPoints:tangent)"),
+                                list(
+                                    `name`="Threshold", 
+                                    `type`="number", 
+                                    `visible`="(lagPoints:threshold)"),
+                                list(
+                                    `name`="P1", 
+                                    `type`="number", 
+                                    `visible`="(accPoints:accMax)"),
+                                list(
+                                    `name`="F1", 
+                                    `type`="number", 
+                                    `visible`="(ogfPoints:ogfMax)"),
+                                list(
+                                    `name`="iPoint", 
+                                    `title`="Inflection (I)", 
+                                    `type`="number", 
+                                    `visible`="(iPoints)"),
+                                list(
+                                    `name`="F2", 
+                                    `type`="number", 
+                                    `visible`="(ogfPoints:ogfMin)"),
+                                list(
+                                    `name`="P2", 
+                                    `type`="number", 
+                                    `visible`="(accPoints:accMin)"),
+                                list(
+                                    `name`="F3", 
+                                    `type`="number", 
+                                    `visible`="(modelPhase:single && asyPoints:ogf3)"),
+                                list(
+                                    `name`="PDA", 
+                                    `type`="number", 
+                                    `visible`="(modelPhase:single && asyPoints:pda)")),
+                            refs=list(
+                                "pgm",
+                                "ppfm",
+                                "paa",
+                                "pda")))
+                        self$add(jmvcore::Table$new(
+                            options=options,
+                            name="phase2Table",
+                            title="Second Phase",
+                            visible=FALSE,
+                            clearWith=list(
+                                "deps",
+                                "time",
+                                "corrGroups",
+                                "modelParam",
+                                "modelPhase",
+                                "modeling",
+                                "fixedTerms",
+                                "randomGroups",
+                                "fixedTerms2",
+                                "randomGroups2",
+                                "iPoints",
+                                "lagPoints",
+                                "ogfPoints",
+                                "accPoints",
+                                "asyPoints",
+                                "thValue",
+                                "timeAxisFactor"),
+                            columns=list(
+                                list(
+                                    `name`="var", 
+                                    `title`="", 
+                                    `type`="text"),
+                                list(
+                                    `name`="Axis", 
+                                    `type`="text"),
+                                list(
+                                    `name`="P1p", 
+                                    `title`="P1\u2032", 
+                                    `type`="number", 
+                                    `visible`="(accPoints:accMax)"),
+                                list(
+                                    `name`="F1p", 
+                                    `title`="F1\u2032", 
+                                    `type`="number", 
+                                    `visible`="(ogfPoints:ogfMax)"),
+                                list(
+                                    `name`="iPointp", 
+                                    `title`="Inflection (I\u2032)", 
+                                    `type`="number", 
+                                    `visible`="(iPoints)"),
+                                list(
+                                    `name`="F2p", 
+                                    `title`="F2\u2032", 
+                                    `type`="number", 
+                                    `visible`="(ogfPoints:ogfMin)"),
+                                list(
+                                    `name`="P2p", 
+                                    `title`="P2\u2032", 
+                                    `type`="number", 
+                                    `visible`="(accPoints:accMin)"),
+                                list(
+                                    `name`="F3p", 
+                                    `title`="F3\u2032", 
+                                    `type`="number", 
+                                    `visible`="(asyPoints:ogf3)"),
+                                list(
+                                    `name`="PDAp", 
+                                    `title`="PDA\u2032", 
+                                    `type`="number", 
+                                    `visible`="(asyPoints:pda)")),
+                            refs=list(
+                                "pgm",
+                                "ppfm",
+                                "paa",
+                                "pda")))}))$new(options=options))
             self$add(jmvcore::Array$new(
                 options=options,
                 name="residualPlot",
@@ -937,7 +1155,7 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "PGM",
                 name = "gcurve",
-                version = c(0,10,2),
+                version = c(0,11,0),
                 options = options,
                 results = gcurveResults$new(options=options),
                 data = data,
@@ -981,16 +1199,19 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #' @param estTables \code{TRUE} or \code{FALSE} (default), provide estimated
 #'   parameters values  tables
 #' @param modelParam one of \code{'Ti'}, or \code{'W0'}
-#' @param modelPhase one of \code{'single'}
+#' @param modelPhase one of \code{'single'} or \code{'double'}
 #' @param modeling an array describing the specifications for each model
 #'   setup; an empty \code{fixValue} means that the asymptote is estimated
 #' @param duplicateSetup an action to duplicate the selected model setup with
 #'   the same  variable in UI.
 #' @param removeSetup an action to remove the selected model setup in UI.
-#' @param fixedTerms fixed-effect terms assigned to A, K, Ti/W0 and d,
-#'   respectively
-#' @param randomGroups random-effects grouping terms assigned to A, K, Ti/W0
-#'   and d,  respectively
+#' @param fixedTerms fixed-effect terms assigned by parameter name. For
+#'   Double, use A1, K1, d1, A2, K2, d2 and either Ti1/Ti2 or W0/deltaTi. Terms
+#'   for Ti2 act on the positive interval between phases. Second-phase terms can
+#'   also be supplied in \code{fixedTerms2}.
+#' @param randomGroups random-effects grouping terms assigned by parameter
+#'   name, as for \code{fixedTerms}. Second-phase groups can also be supplied in
+#'   \code{randomGroups2}.
 #' @param gofMetrics one or more of \code{'aic'}, \code{'aicc'}, \code{'bic'},
 #'   \code{'r2'}, or \code{'r2adj'}
 #' @param errorMetrics one or more of \code{'rmse'}, \code{'mae'},
@@ -1047,6 +1268,10 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #' @param timeAxisFactor a number between 1 and 30 (default: 20),
 #'   multiplication factor for  the time vector used in plots and critical
 #'   points
+#' @param fixedTerms2 fixed-effect terms for the second phase of a Double
+#'   model, by parameter name.
+#' @param randomGroups2 random-effects grouping terms for the second phase of
+#'   a Double model, by parameter name.
 #' @return A results object containing:
 #' \tabular{llllll}{
 #'   \code{results$documentation} \tab \tab \tab \tab \tab a html \cr
@@ -1057,6 +1282,8 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   \code{results$modelEval$emTable} \tab \tab \tab \tab \tab a table containing error metrics \cr
 #'   \code{results$aucTable} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$critPointsTable} \tab \tab \tab \tab \tab a table \cr
+#'   \code{results$critPoints$phase1Table} \tab \tab \tab \tab \tab a table \cr
+#'   \code{results$critPoints$phase2Table} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$residualPlot} \tab \tab \tab \tab \tab an array of images \cr
 #'   \code{results$growthPlot} \tab \tab \tab \tab \tab an array of images \cr
 #'   \code{results$growthComparisonPlot} \tab \tab \tab \tab \tab an image \cr
@@ -1117,7 +1344,9 @@ gcurve <- function(
     growthComparisonPlots = FALSE,
     comparisonRightFunc = "none",
     plotsElements = NULL,
-    timeAxisFactor = 20) {
+    timeAxisFactor = 20,
+    fixedTerms2 = list(),
+    randomGroups2 = list()) {
 
     if ( ! requireNamespace("jmvcore", quietly=TRUE))
         stop("gcurve requires jmvcore to be installed (restart may be required)")
@@ -1173,7 +1402,9 @@ gcurve <- function(
         growthComparisonPlots = growthComparisonPlots,
         comparisonRightFunc = comparisonRightFunc,
         plotsElements = plotsElements,
-        timeAxisFactor = timeAxisFactor)
+        timeAxisFactor = timeAxisFactor,
+        fixedTerms2 = fixedTerms2,
+        randomGroups2 = randomGroups2)
 
     analysis <- gcurveClass$new(
         options = options,

@@ -538,7 +538,7 @@ effect_design_profile <- function(
 }
 
 
-##
+## Map fitted coefficients to the structural parameters of one profile
 build_profile <- function(
     p,
     effect = NULL,
@@ -561,10 +561,7 @@ build_profile <- function(
   
   ## Reference intercept for every structural parameter
   for (q in transPars) {
-    M[
-      q,
-      interceptNames[[q]]
-    ] <- 1
+    M[q, interceptNames[[q]]] <- 1
   }
   
   profile <- reference_profile(
@@ -617,20 +614,12 @@ build_profile <- function(
       )
     }
     
+    ## Only the parameter targeted by this contrast uses the new design row
     M[p, ] <- 0
-    
-    M[
-      p,
-      designNames
-    ] <- as.numeric(
-      design
-    )
+    M[p, designNames] <- as.numeric(design)
   }
   
-  x <- as.numeric(
-    M %*% betaTrans
-  )
-  
+  x <- as.numeric(M %*% betaTrans)
   names(x) <- transPars
   
   list(
@@ -757,7 +746,7 @@ make_row <- function(
     )
     
     
-    ## W0 depends jointly on A and eta0
+    ## W0 depends jointly on the final asymptote and eta0
     if (naturalName == "W0") {
       
       if (
@@ -789,6 +778,10 @@ make_row <- function(
       }
       
       
+    } else if (naturalName == "Ti2") {
+      ## Use the joint gradient because Ti2 depends on Ti1 and the interval
+      lower <- estimate - crit * se
+      upper <- estimate + crit * se
     } else {
       
       L <- M[

@@ -6,9 +6,9 @@
 pgm_fit <- function(
     op,
     fitData,
-    mexpr,
-    mformula,
-    tparinit,
+    mspec,
+    fixedTerms,
+    randomTerms,
     evartype,
     ecortype
 ) {
@@ -19,7 +19,20 @@ pgm_fit <- function(
   randomInfo <- NULL
   evarEq <- "Homoscedastic errors"
   ecorEq <- "Independent errors"
-  
+  mformula <- mspec$mformula
+  tparinit <- mspec$tparinit
+  naturalNames <- mspec$naturalNames
+
+  ## Model frames need initial bindings for the local W0 bisection variables
+  if (length(mspec$fitWork)) {
+    work <- tail(make.unique(c(names(fitData), mspec$fitWork)), length(mspec$fitWork))
+    if (!identical(work, mspec$fitWork)) {
+      replacements <- setNames(lapply(work, as.name), mspec$fitWork)
+      modelCall <- do.call("substitute", list(mformula, replacements))
+      mformula <- as.formula(modelCall, env = environment(mformula))
+    }
+    fitData[work] <- 0
+  }
   
   ## Initial fit using Levenberg-Marquardt -----
   fitLM <- tryCatch(
@@ -32,11 +45,9 @@ pgm_fit <- function(
     
     error = function(e) {
       stop(
-        paste0(
-          "Failed to fit initial nonlinear model. ",
-          "Consider checking the data structure. Original error: ",
-          conditionMessage(e)
-        ),
+        paste("Failed to fit initial nonlinear model.",
+          if (mspec$phases == 2L) "Check that the observed times support both growth phases."
+          else "Consider checking the data structure.", "Original error:", conditionMessage(e)),
         call. = FALSE
       )
     }
@@ -63,33 +74,6 @@ pgm_fit <- function(
   
   
   ## Model structures -----
-  paramNames <- c(
-    "logA",
-    "logK",
-    if (op$modelParam == "W0") "eta0" else "Ti",
-    "lambda"
-  )
-  naturalNames <- setNames(
-    c("A", "K", if (op$modelParam == "W0") "W0" else "Ti", "d"), paramNames
-  )
-  
-  fixedTerms <- setNames(
-    lapply(pgm_parameter_terms(op$fixedTerms), pgm_normalize_terms),
-    paramNames
-  )
-  randomTerms <- setNames(
-    lapply(pgm_parameter_terms(op$randomGroups), pgm_normalize_terms),
-    paramNames
-  )
-  
-  ## Keep only parameters present in this setup
-  fixedTerms <- fixedTerms[
-    intersect(names(fixedTerms), names(tparinit))
-  ]
-  randomTerms <- randomTerms[
-    intersect(names(randomTerms), names(tparinit))
-  ]
-  
   randomPrepared <-
     pgm_prepare_random_groups(data = fitData, randomTerms = randomTerms)
   

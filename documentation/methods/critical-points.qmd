@@ -51,7 +51,7 @@ $$W'(t)W''(t).$$
 PGM may report:
 
 - $F1$: maximum OGF before the inflection point; 
-- $F2$: the inflection-point location represented in the OGF sequence;
+- $F2$: minimum OGF after the inflection point.
 
 Because $W'(t)$ is nonnegative for an increasing growth trajectory, the sign of OGF generally follows the sign of $W''(t)$.
 
@@ -101,6 +101,14 @@ These are identified after $P2$ using derivative-based rules.
 
 They indicate geometric transitions toward the late portion of the fitted trajectory. From that point, growth acceleration decreases very slowly, as it asymptotically approach zero [@mischan2011].
 
+## Double sigmoid
+
+The second derivative of the total curve identifies the growth-rate maxima `I` and `I′`. The intervening growth-rate minimum separates the searches for the two sets of extrema. Each critical point control applies to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (`′`) for the second phase. Points that cannot be resolved are left blank, and the Second Phase table appears when at least one requested point is available.
+
+When the fitted curve has a single growth-rate peak that cannot be assigned to one phase, PGM reports its inflection under Total Curve and marks it `I` in the plot. A note identifies the affected setup when the same table also contains first-phase results from other setups.
+
+The onset points `F0`, `PAA` and the tangent use the first phase, with the tangent anchored at its growth-rate maximum. The threshold uses the whole trajectory. `F3′` and `PDA′` describe the approach to the final asymptote after `P2′`. All reported coordinates and AUCs use the summed curve.
+
 ## Integral descriptors
 
 PGM may calculate the area under the curve (AUC) for the fitted growth function and its first derivative.
@@ -125,7 +133,7 @@ If a custom integration interval is not provided, the AUC will be calculated for
 
 ## Numerical evaluation
 
-Critical points are located on a dense time grid spanning the fitted interval.
+Critical points are located on a dense time grid spanning the fitted interval. For Double, the grid brackets sign crossings and interior extrema for numerical refinement. Where a component has a finite start, zero crossings are searched on each side of that start separately.
 
 Consequently, their reported precision is affected by the numerical grid resolution and should not be interpreted as exact analytic precision.
 

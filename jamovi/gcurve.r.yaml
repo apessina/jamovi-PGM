@@ -19,7 +19,7 @@ items:
       type: Table
       description: a table containing models parameters estimation
       visible: (parTables)
-      clearWith:
+      clearWith: &modelFitClearWith
         - deps
         - time
         - corrGroups
@@ -28,6 +28,8 @@ items:
         - modeling
         - fixedTerms
         - randomGroups
+        - fixedTerms2
+        - randomGroups2
       columns:
         - name: var
           title: ''
@@ -71,6 +73,8 @@ items:
         - modeling
         - fixedTerms
         - randomGroups
+        - fixedTerms2
+        - randomGroups2
         - parTables
       columns:
         - name: var
@@ -96,15 +100,7 @@ items:
       type: Table
       description: a table containing information about estimation methods
       visible: (estTables)
-      clearWith:
-        - deps
-        - time
-        - corrGroups
-        - modelParam
-        - modelPhase
-        - modeling
-        - fixedTerms
-        - randomGroups
+      clearWith: *modelFitClearWith
       columns:
         - name: var
           title: ''
@@ -140,6 +136,8 @@ items:
             - modeling
             - fixedTerms
             - randomGroups
+            - fixedTerms2
+            - randomGroups2
             - gofMetrics
           columns:
             - name: var
@@ -184,6 +182,8 @@ items:
             - modeling
             - fixedTerms
             - randomGroups
+            - fixedTerms2
+            - randomGroups2
             - errorMetrics
           columns:
             - name: var
@@ -227,6 +227,8 @@ items:
             - modeling
             - fixedTerms
             - randomGroups
+            - fixedTerms2
+            - randomGroups2
             - aucFunction
             - aucInterval
             - aucLower
@@ -286,8 +288,8 @@ items:
     - name: critPointsTable
       title: Critical Points
       type: Table
-      visible: (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0 || length(asyPoints) > 0)
-      clearWith:
+      visible: (modelPhase:single && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0 || length(asyPoints) > 0))
+      clearWith: &critPointsClearWith
         - deps
         - time
         - corrGroups
@@ -296,6 +298,8 @@ items:
         - modeling
         - fixedTerms
         - randomGroups
+        - fixedTerms2
+        - randomGroups2
         - iPoints
         - lagPoints
         - ogfPoints
@@ -303,7 +307,7 @@ items:
         - asyPoints
         - thValue
         - timeAxisFactor
-      columns:
+      columns: &firstPhaseColumns
         - name: var
           title: ''
           type: text
@@ -350,16 +354,78 @@ items:
           
         - name: F3
           type: number
-          visible: (asyPoints:ogf3)
+          visible: (modelPhase:single && asyPoints:ogf3)
           
         - name: PDA
           type: number
-          visible: (asyPoints:pda)  
-      refs:
+          visible: (modelPhase:single && asyPoints:pda)
+      refs: &critPointsRefs
         - pgm
         - ppfm
         - paa
         - pda
+
+    - name: critPoints
+      title: Critical Points
+      type: Group
+      visible: (modelPhase:double && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0 || length(asyPoints) > 0))
+      items:
+        - name: phase1Table
+          title: First Phase
+          type: Table
+          visible: (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0)
+          clearWith: *critPointsClearWith
+          columns: *firstPhaseColumns
+          refs: *critPointsRefs
+
+        - name: phase2Table
+          title: Second Phase
+          type: Table
+          visible: false
+          clearWith: *critPointsClearWith
+          columns:
+            - name: var
+              title: ''
+              type: text
+
+            - name: Axis
+              type: text
+
+            - name: P1p
+              title: P1′
+              type: number
+              visible: (accPoints:accMax)
+
+            - name: F1p
+              title: F1′
+              type: number
+              visible: (ogfPoints:ogfMax)
+
+            - name: iPointp
+              title: Inflection (I′)
+              type: number
+              visible: (iPoints)
+
+            - name: F2p
+              title: F2′
+              type: number
+              visible: (ogfPoints:ogfMin)
+
+            - name: P2p
+              title: P2′
+              type: number
+              visible: (accPoints:accMin)
+
+            - name: F3p
+              title: F3′
+              type: number
+              visible: (asyPoints:ogf3)
+
+            - name: PDAp
+              title: PDA′
+              type: number
+              visible: (asyPoints:pda)
+          refs: *critPointsRefs
 
     - name: residualPlot
       visible: (residualPlots)

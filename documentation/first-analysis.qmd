@@ -34,6 +34,12 @@ This form may be useful when the initial value has a direct biological interpret
 
 The parameterization is selected globally for the analysis and the corresponding parameter label is updated in the Fixed Effects and Random Effects sections.
 
+## Growth phases
+
+Use **Phases** to choose between a Single curve and a Double curve. Double fits the sum of two components from the selected growth model and is available with both `Ti` and `W0`.
+
+In the Fixed Effects and Random Effects sections, parameters for both components appear in the same Parameters list. For example, a predictor or grouping variable can be assigned independently to `A1` or `A2`.
+
 ## Selecting a growth model
 
 Each setup may use one of the following Unified models:
@@ -53,11 +59,11 @@ Different equations should be compared using model adequacy, biological plausibi
 
 A positive value may be entered in the **Asymptote** column of a Model Setup.
 
-When supplied, $A$ is treated as fixed rather than estimated for that setup.
+When supplied, this value fixes $A$ for Single or the final asymptote $A_1+A_2$ for Double.
 
 This may be useful when the upper asymptote is externally known or when incomplete late-stage data make free asymptote estimation scientifically inappropriate.
 
-Because $A$ is then not an estimated parameter, fixed or random effects assigned to $A$ are not fitted for that setup.
+With a fixed asymptote, Single omits effects assigned to $A$. Double omits effects assigned to $A_2$ and applies effects assigned to $A_1$ to the share contributed by the first component.
 
 ## Residual variance
 

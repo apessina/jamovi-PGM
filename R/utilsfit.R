@@ -52,7 +52,7 @@ pgm_isnested <- function(data, inner, outer) {
 }
 
 
-## 
+## Order grouping levels from outermost to innermost for NLME and correlation
 pgm_group_hierarchy <- function(
     data,
     randomGroups,
@@ -512,18 +512,45 @@ pgm_validate_fixed_design <- function(
   invisible(TRUE)
 }
 
-pgm_parameter_terms <- function(x) {
-  
-  lapply(x, function(item) {
-    
-    if (
-      is.list(item) &&
-      !is.null(names(item)) &&
-      "terms" %in% names(item)
-    ) {
-      return(item$terms)
+## Read jamovi's parameter rows, including positional rows saved by Single callers
+pgm_parameter_terms <- function(x, parameterization = "Ti", phases = 1L) {
+  out <- vector("list", length(x))
+  fallback <- if (phases == 1L) c("A", "K", parameterization, "d") else character(0)
+  params <- character(length(x))
+  for (i in seq_along(x)) {
+    row <- x[[i]]
+    isRow <- is.list(row) && any(c("param", "terms") %in% names(row))
+    param <- if (isRow) row$param else names(x)[i]
+    terms <- pgm_normalize_terms(if (isRow) row$terms else row)
+    if (length(param) != 1L || is.na(param) || !nzchar(param)) {
+      if (i > length(fallback) && length(terms))
+        stop("Specify a parameter name for each fixed or random effect.", call. = FALSE)
+      param <- if (i <= length(fallback)) fallback[i] else ""
     }
-    
-    item
-  })
+    if (phases == 1L && param %in% c("Ti", "W0"))
+      param <- parameterization
+    params[i] <- param
+    out[i] <- list(terms)
+  }
+  names(out) <- params
+  out[nzchar(params)]
+}
+
+
+## Keep accepting the combined option used by existing analyses and R callers
+pgm_effect_terms <- function(first, second, parameterization, phases) {
+  terms <- pgm_parameter_terms(first, parameterization, phases)
+  if (phases == 2L) {
+    second <- pgm_parameter_terms(second, parameterization, phases)
+    allowed <- c("A2", "K2", if (parameterization == "Ti") "Ti2" else "deltaTi", "d2")
+    active <- intersect(allowed, names(second)[lengths(second) > 0L])
+    terms[active] <- second[active]
+  }
+  terms
+}
+
+
+## Resolve terms once per setup before choosing the variables used to remove NAs
+pgm_active_terms <- function(terms, naturalNames) {
+  setNames(lapply(unname(naturalNames), function(p) terms[[p]]), names(naturalNames))
 }

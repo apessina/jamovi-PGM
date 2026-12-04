@@ -278,6 +278,18 @@ populate_auctable <- function(
 }
 
 ## Critical points location
+pgm_critical_tables <- function(results, modelPhase) {
+  if (modelPhase == "double") list(results$critPoints$phase1Table, results$critPoints$phase2Table)
+  else list(results$critPointsTable)
+}
+
+
+init_cptable <- function(table, setup, label, taxis, daxis) {
+  table$addRow(rowKey = paste0(setup, "_time"), values = list(var = label, Axis = taxis))
+  table$addRow(rowKey = paste0(setup, "_dep"), values = list(Axis = daxis))
+}
+
+
 populate_cptable <- function(
   table,
   setup,
@@ -286,59 +298,37 @@ populate_cptable <- function(
   daxis, # name of dep variable
   critPoints, # list of critical points
   dfunc, # function of dep variable
-  note = NULL
+  note = critPoints$note,
+  phase2 = FALSE
 ) {
-  
-  if (!is.list(critPoints)) {
+  if (!is.list(critPoints))
     stop("ERROR: critPoints must be a list in populate_cptable()")
+
+  ## Use the same critical locations for time and fitted response coordinates
+  cp <- if (phase2) critPoints$phase2 else critPoints
+  points <- list(P1 = cp$accPoints$P1, F1 = cp$ogfPoints$F1, iPoint = cp$iPoint,
+    F2 = cp$ogfPoints$F2, P2 = cp$accPoints$P2, F3 = cp$asyPoints$OGF3, PDA = cp$asyPoints$PDA)
+  if (phase2) {
+    if (!any(is.finite(unlist(points))))
+      return()
+    names(points) <- paste0(names(points), "p")
+    table$setVisible(TRUE)
+  } else {
+    lag <- cp$lagPoints
+    points <- c(list(F0 = lag$OGF0, PAA = lag$PAA,
+      Tangent = lag$tangent, Threshold = lag$threshold), points)
   }
-  
-  ## Location on time axis
+
   table$setRow(
-    
-    rowKey = paste0(setup, "_time"), 
-    
-    values = list(
-      var       = label,
-      Axis      = taxis, # op$time
-      F0        = critPoints$lagPoints$OGF0,
-      PAA       = critPoints$lagPoints$PAA,
-      Tangent   = critPoints$lagPoints$tangent,
-      Threshold = critPoints$lagPoints$threshold,
-      P1        = critPoints$accPoints$P1,
-      F1        = critPoints$ogfPoints$F1,
-      iPoint    = critPoints$iPoint,
-      F2        = critPoints$ogfPoints$F2,
-      P2        = critPoints$accPoints$P2,
-      F3        = critPoints$asyPoints$OGF3,
-      PDA       = critPoints$asyPoints$PDA
-    )
-    
+    rowKey = paste0(setup, "_time"), values = c(list(var = label, Axis = taxis), points)
   )
-  
-  ## Location on dependent axis
+  response <- lapply(points, function(x) if (is.finite(x)) dfunc(x) else NA_real_)
   table$setRow(
-    
-    rowKey = paste0(setup, "_dep"), 
-    
-    values = list(
-      Axis      = daxis,
-      F0        = dfunc(critPoints$lagPoints$OGF0),
-      PAA       = dfunc(critPoints$lagPoints$PAA),
-      Tangent   = dfunc(critPoints$lagPoints$tangent),
-      Threshold = dfunc(critPoints$lagPoints$threshold),
-      P1        = dfunc(critPoints$accPoints$P1),
-      F1        = dfunc(critPoints$ogfPoints$F1),
-      iPoint    = dfunc(critPoints$iPoint),
-      P2        = dfunc(critPoints$accPoints$P2),
-      F2        = dfunc(critPoints$ogfPoints$F2),
-      F3        = dfunc(critPoints$asyPoints$OGF3),
-      PDA       = dfunc(critPoints$asyPoints$PDA)
-    )
-  
+    rowKey = paste0(setup, "_dep"), values = c(list(Axis = daxis), response)
   )
 
-  add_note(key = setup, ref = label, note, table)
+  if (!phase2)
+    add_note(key = setup, ref = label, note = note, table = table)
 }
 
 

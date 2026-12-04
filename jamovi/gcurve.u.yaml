@@ -136,10 +136,13 @@ children:
                 children:
                   - type: ListBox
                     name: fixedTerms
+                    # A selectable list registers row targets added after the initial render.
+                    selectable: true
                     height: large
+                    margin: none
                     showColumnHeaders: false
                     stretchFactor: 1
-                    columns:
+                    columns: &effectColumns
                       - name: param
                         selectable: false
                         stretchFactor: 1
@@ -182,27 +185,12 @@ children:
                 children:
                   - type: ListBox
                     name: randomGroups
+                    selectable: true
                     height: large
+                    margin: none
                     showColumnHeaders: false
                     stretchFactor: 1
-                    columns:
-                      - name: param
-                        selectable: false
-                        stretchFactor: 1
-                        maxWidth: 55
-                        template:
-                          type: Label
-                      - name: terms
-                        selectable: false
-                        stretchFactor: 4
-                        template:
-                          type: ListBox
-                          isTarget: true
-                          valueFilter: unique
-                          height: auto
-                          ghostText: drag variables here
-                          template:
-                            type: TermLabel
+                    columns: *effectColumns
   - type: CollapseBox
     label: Model Evaluation
     collapsed: true

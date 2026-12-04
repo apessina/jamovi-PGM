@@ -91,11 +91,25 @@ $$
 
 The `Ti` and `W0` forms describe the same family of curve shapes; they differ only in the location parameter used to describe the trajectory.
 
+## Double sigmoid
+
+The Double option fits the sum of two components from the selected Unified family,
+
+$$W(t)=A_1R_1(t)+A_2R_2(t).$$
+
+The two positive amplitudes are the contributions of the first and second phases. The final asymptote is $A_1+A_2$. Each component has its own growth rate, and Richards also estimates a separate shape parameter for each component. For shapes with a finite start ($d<1$), a component contributes zero before its start.
+
+The `Ti` form reports the two component inflection times. Internally the second time is the first plus a positive interval, so a term assigned to `Ti2` acts on that interval. The `W0` form estimates $W_0=W(0)$ for the **total** curve and `deltaTi`, the interval between the component inflections. The shared time shift is found numerically so the fitted curve attains $W_0$ at zero. Effects assigned to `W0` are estimated on the logit scale for its share of the final asymptote. A value of exactly zero on an initial plateau does not identify the time shift.
+
+The component inflection times may differ from the inflection points reported for the summed trajectory. When the components overlap, the summed trajectory can have a single growth-rate peak even when both component inflection times lie within the observed interval.
+
 ## Fixed asymptote
 
 The asymptote may optionally be supplied as a fixed positive value.
 
 When $A$ is fixed, it is removed from the estimated parameter vector.
+
+For Double, the supplied value fixes $A_1+A_2$. The model estimates the share assigned to $A_1$ and derives $A_2$ from the remainder. A term assigned to `A1` then acts on the logit of that share. Terms assigned to `A2` are used only in setups with a free final asymptote. Terms assigned to a shape parameter are used only for Richards.
 
 This can be useful when:
 
@@ -139,5 +153,7 @@ Starting values are generated automatically from the observed trajectory.
 PGM uses a smooth spline to obtain an initial approximation to the growth rate.
 
 The initial asymptote is based on a value above the observed maximum unless a fixed asymptote is supplied. The initial location and growth-rate parameters are then derived from the smoothed trajectory and the selected Unified model.
+
+For Double, two observed peaks of the smoothed growth rate initialize the phase locations when available. The response at the intervening minimum helps divide the initial asymptote between the phases. With fewer than two peaks, starting times are spaced across the observed interval.
 
 Starting values are computational aids and should not be interpreted as model estimates.

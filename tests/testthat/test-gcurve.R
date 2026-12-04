@@ -302,3 +302,135 @@ test_that("parameter-specific random effects use the NLME path", {
     )
   )
 })
+
+
+test_that("existing positional arguments still select goodness of fit metrics", {
+  data <- make_logistic_data()
+  setup <- list(make_setup("weight"))
+  terms <- empty_parameter_terms()
+  positional <- gcurve(data, "weight", "time", NULL, TRUE, FALSE, "Ti", "single",
+    setup, FALSE, FALSE, terms, terms, "aic")
+  named <- gcurve(data = data, deps = "weight", time = "time", modeling = setup, gofMetrics = "aic")
+
+  expect_true("aic" %in% tolower(names(positional$modelEval$gofTable$asDF)))
+  expect_equal(positional$modelEval$gofTable$asDF, named$modelEval$gofTable$asDF)
+})
+
+
+test_that("Double accepts second-phase effects in both the dedicated and combined options", {
+  t <- seq(-8, 48, by = 1.5)
+  subjectEffects <- c(-1, -.5, 0, .5, 1, 1.5)
+  data <- do.call(rbind, lapply(seq_len(12L), function(i) {
+    A2 <- 60 * exp(.08 * subjectEffects[(i - 1L) %% 6L + 1L] + .12 * (i > 6L))
+    data.frame(time = t, treatment = factor(if (i > 6L) "B" else "A"), subject = factor(i),
+      weight = logistic_ti(t, 40, .095, 3) + logistic_ti(t, A2, .085, 27) + .12 * sin(t + i))
+  }))
+  fixed <- list(list(param = "A2", terms = list(list("treatment"))))
+  random <- list(list(param = "A2", terms = list(list("subject"))))
+
+  for (mode in c("Ti", "W0")) {
+    args <- list(data = data, deps = "weight", time = "time", modelPhase = "double",
+      modelParam = mode, modeling = list(make_setup("weight")))
+    current <- do.call(gcurve, c(args, list(fixedTerms2 = fixed, randomGroups2 = random)))
+    legacy <- do.call(gcurve, c(args, list(fixedTerms = fixed, randomGroups = random)))
+    par <- current$parTable$asDF
+    ran <- current$randomTable$asDF
+
+    expect_gt(sum(startsWith(par$Parameter, "A2")), 1L)
+    expect_true(any(ran$Parameter == "A2" & is.finite(ran$SD)))
+    expect_equal(par, legacy$parTable$asDF)
+    expect_equal(ran, legacy$randomTable$asDF)
+    expect_equal(pgm_effect_terms(NULL, fixed, mode, 1L), pgm_parameter_terms(NULL, mode))
+  }
+})
+
+
+test_that("Double Richards formulas remain safe and continuous at the Gompertz limit", {
+  t <- seq(-8, 48, by = 1)
+  y <- 40 * exp(-exp(-exp(1) * .095 * (t - 3))) +
+    60 * exp(-exp(-exp(1) * .085 * (t - 27)))
+  W0 <- 40 * exp(-exp(exp(1) * .095 * 3)) + 60 * exp(-exp(exp(1) * .085 * 27))
+  pars <- list(t = t, logA1 = log(40), logA2 = log(60), logK1 = log(.095),
+    logK2 = log(.085), Ti1 = 3, logDeltaTi = log(24), eta0 = qlogis(W0 / 100))
+  validator <- get0("validateSafeFormula", envir = asNamespace("jmvcore"), inherits = FALSE)
+  for (mode in c("Ti", "W0")) {
+    spec <- get_model_spec("richards", t, y, mode, double = TRUE)
+    if (!is.null(validator)) expect_silent(validator(spec$mformula))
+    for (lambda in list(c(0, 0), c(-1e-10, 1e-10))) {
+      pars$lambda1 <- lambda[1L]
+      pars$lambda2 <- lambda[2L]
+      expect_equal(eval(spec$mformula[[3L]], pars), y, tolerance = 1e-8)
+    }
+  }
+})
+
+
+test_that("one critical point control populates both Double phase tables", {
+  t <- seq(-8, 48, by = 0.5)
+  y <- logistic_ti(t, 40, .095, 3) + logistic_ti(t, 60, .085, 27) + .04 * sin(1.3 * t)
+  results <- gcurve(data = data.frame(time = t, weight = y), deps = "weight", time = "time",
+    modelPhase = "double", modelParam = "W0", modeling = list(make_setup("weight")),
+    accPoints = "accMax", growthPlots = TRUE, plotsElements = "critPoints")
+  first <- results$critPoints$phase1Table$asDF
+  second <- results$critPoints$phase2Table$asDF
+  expect_false(results$critPointsTable$visible)
+  expect_true(results$critPoints$phase2Table$visible)
+  expect_named(first, c("var", "Axis", "P1"))
+  expect_named(second, c("var", "Axis", "P1p"))
+  expect_true(all(is.finite(c(first$P1, second$P1p))))
+  expect_setequal(names(results$growthPlot$items[[1L]]$state$cps), c("P1", "P1\u2032"))
+})
+
+
+test_that("Double von Bertalanffy resolves both inflections near a component start", {
+  t <- seq(-8, 54, by = .75)
+  phase <- function(A, K, Ti) A * pmax(1 - exp(-2.25 * K * (t - Ti)) / 3, 0)^3
+  y <- phase(40, .095, 3) + phase(60, .085, 27) + .025 * cos(1.4 * t)
+  setup <- list(make_setup("weight", model = "bertalanffy"))
+
+  for (mode in c("Ti", "W0")) {
+    results <- gcurve(data = data.frame(time = t, weight = y), deps = "weight", time = "time",
+      modelPhase = "double", modelParam = mode, modeling = setup, iPoints = TRUE)
+    inflections <- c(results$critPoints$phase1Table$asDF$iPoint[1L],
+      results$critPoints$phase2Table$asDF$iPointp[1L])
+
+    expect_true(results$critPoints$phase2Table$visible)
+    expect_true(all(abs(inflections - c(3, 26.96)) < .04))
+  }
+})
+
+
+test_that("crossing searches distinguish roots from jumps at component starts", {
+  expect_length(find_crossings(c(0, 2), function(t) ifelse(t < 1, -1, 1), 1)$time, 0L)
+  nearJoin <- find_crossings(c(0, 2), function(t) ifelse(t < 1, -1, t - 1.01), 1)
+  expect_equal(nearJoin$time, 1.01, tolerance = 1e-6)
+  expect_equal(nearJoin$direction, -1)
+})
+
+
+test_that("Double reports the total-curve inflection when both components yield one peak", {
+  t <- seq(0, 52, by = .5)
+  overlapping <- logistic_ti(t, 642.5, .07232, 11.8) + logistic_ti(t, 1335.3, .04245, 24.27)
+  separated <- logistic_ti(t, 900, .09, 8) + logistic_ti(t, 1400, .085, 34)
+  data <- data.frame(time = t, weight = overlapping + .2 * sin(1.3 * t), size = separated + .2 * sin(1.3 * t))
+  setup <- make_setup("weight")
+  other <- utils::modifyList(make_setup("size"), list(setupId = "test_2", setupLabel = "M2"))
+
+  results <- gcurve(data = data, deps = "weight", time = "time", modelPhase = "double",
+    modeling = list(setup), iPoints = TRUE, growthPlots = TRUE, plotsElements = "critPoints")
+  total <- results$critPoints$phase1Table
+  point <- results$growthPlot$items[[1L]]$state$cps
+  expect_identical(total$title, "Total Curve")
+  expect_match(total$notes$test_1$note, "one growth-rate peak", fixed = TRUE)
+  expect_equal(total$asDF$iPoint, c(13.72, 598.78), tolerance = .001)
+  expect_named(point, "I")
+  expect_equal(unlist(point$I, use.names = FALSE), total$asDF$iPoint)
+  expect_false(results$critPoints$phase2Table$visible)
+
+  mixed <- gcurve(data = data, deps = c("weight", "size"), time = "time", modelPhase = "double",
+    modelParam = "W0", modeling = list(setup, other), iPoints = TRUE)
+  expect_identical(mixed$critPoints$phase1Table$title, "First Phase / Total Curve")
+  expect_true(mixed$critPoints$phase2Table$visible)
+  expect_equal(mixed$critPoints$phase1Table$asDF$iPoint[1L], total$asDF$iPoint[1L], tolerance = 1e-4)
+  expect_equal(mixed$critPoints$phase2Table$asDF$iPointp[3L], 34, tolerance = .001)
+})

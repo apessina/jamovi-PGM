@@ -18,6 +18,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         )
         
         results$documentation$setVisible(!(hasDeps && hasTime))
+        cpTables <- pgm_critical_tables(results, op$modelPhase)
         
         for (setup in setups) {
           
@@ -39,15 +40,8 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             values = list(var = label)
           )
           
-          results$critPointsTable$addRow(
-            rowKey = paste0(setupId, "_time"),
-            values = list(var = label, Axis = if (hasTime) op$time else "")
-          )
-          
-          results$critPointsTable$addRow(
-            rowKey = paste0(setupId, "_dep"),
-            values = list(Axis = setup$var)
-          )
+          for (table in cpTables)
+            init_cptable(table, setupId, label, if (hasTime) op$time else "", setup$var)
         }
       },
       
@@ -72,13 +66,13 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           )
         }
         
-        fixedTermBlocks <- pgm_parameter_terms(op$fixedTerms)
-        randomGroupBlocks <- pgm_parameter_terms(op$randomGroups)
-        
-        fixedTerms <- unique(unlist(fixedTermBlocks, use.names = FALSE))
-        randomGroups <- unique(unlist(randomGroupBlocks, use.names = FALSE))
-        vars <- unique(c(deps, time, corrGroups, fixedTerms, randomGroups))
-        data <- self$data[, vars, drop = FALSE]
+        phases <- if (op$modelPhase == "double") 2L else 1L
+        cpTables <- pgm_critical_tables(results, op$modelPhase)
+        if (phases == 2L)
+          cpTables[[2L]]$setVisible(FALSE)
+        fixedTermBlocks <- pgm_effect_terms(op$fixedTerms, op$fixedTerms2, op$modelParam, phases)
+        randomGroupBlocks <- pgm_effect_terms(op$randomGroups, op$randomGroups2, op$modelParam, phases)
+        data <- self$data
         
         ## Convert time to appropriate data type
         data[[time]] <- jmvcore::toNumeric(data[[time]])
@@ -103,6 +97,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         ySamplesList <- list()
         curvesList <- list(tnewGlobal = tnewGlobal)
         cpList <- list()
+        cpScopes <- character()
         aucs <- list()
         equations <- list()
         
@@ -124,7 +119,13 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           ## Convert dep to appropriate data type
           data[[dep]] <- jmvcore::toNumeric(data[[dep]])  
           
-          ## Remove NAs within variables required for this fit
+          ## Select active terms before dropping observations for missing predictors
+          fixA <- !is.null(ur_fixed_asymptote(setup$fixValue))
+          meta <- ur_parameter_spec(model, op$modelParam, phases, fixA)
+          fixedByParam <- pgm_active_terms(fixedTermBlocks, meta$naturalNames)
+          randomByParam <- pgm_active_terms(randomGroupBlocks, meta$naturalNames)
+          fixedTerms <- unique(unlist(fixedByParam, use.names = FALSE))
+          randomGroups <- unique(unlist(randomByParam, use.names = FALSE))
           varsFit <- unique(c(time, dep, corrGroups, fixedTerms, randomGroups))
           datacln <- na.omit(data[, varsFit, drop = FALSE])
           
@@ -140,12 +141,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           }
           
           ##### Mean points -----
-          samplesMean <- aggregate(
-            yraw,
-            by = list(xraw),
-            FUN = mean,
-            na.rm = TRUE
-          )
+          samplesMean <- aggregate(yraw, by = list(xraw), FUN = mean, na.rm = TRUE)
           
           t <- samplesMean[[1]]
           y <- samplesMean[[2]]
@@ -160,10 +156,9 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             t = t,
             y = y,
             parameterization = op$modelParam,
-            double = op$modelPhase == "double",
+            double = phases == 2L,
             fixValue = setup$fixValue
           )
-          mexpr  <- mspec$mexpr
           
           ## Fit data -----
           fitData <- data.frame(
@@ -184,9 +179,9 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           fittedmodel <- pgm_fit(
             op       = op,
             fitData  = fitData,
-            mexpr    = mexpr,
-            mformula = mspec$mformula,
-            tparinit = mspec$tparinit,
+            mspec    = mspec,
+            fixedTerms = fixedByParam,
+            randomTerms = randomByParam,
             evartype = evartype,
             ecortype = ecortype
           )
@@ -224,7 +219,8 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           ## Trim tnewGlobal unit the max value of t.
           ### This allows graphical comparison in the same plot,
           ### even if measures stopped at a certain age for one variable
-          tnew <- tnewGlobal[tnewGlobal >= min(t) & tnewGlobal <= max(t)]
+          tnew <- if (phases == 2L) seq(min(t), max(t), length.out = tnewSize) else
+            tnewGlobal[tnewGlobal >= min(t) & tnewGlobal <= max(t)]
           
           
           ##### Growth Function -----
@@ -234,12 +230,14 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             beta = betaHat,
             family = model,
             parameterization = op$modelParam,
-            fixValue = setup$fixValue
+            fixValue = setup$fixValue,
+            phases = mspec$phases
           )
 
           
           ##### Critical Points by depSetupLabel -----
-          cp <- compute_critical_points(
+          criticalPoints <- if (phases == 2L) compute_double_critical_points else compute_critical_points
+          cp <- criticalPoints(
             op = op,
             t = tnew, 
             Wderivs = Wderivs,
@@ -281,6 +279,13 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 "p-values are obtained on model estimation scale; ",
                 "factor levels test contrast against reference level."
               )
+            if (phases == 2L && fixA) {
+              derived <- sprintf("A2 = %.5g at the reference profile (fixed final asymptote).", betaHat[["A2"]])
+              note <- paste(c(note, derived), collapse = " ")
+            }
+            if (phases == 2L && op$modelParam == "Ti" &&
+                (length(fixedByParam$logDeltaTi) || length(randomByParam$logDeltaTi)))
+              note <- paste(c(note, "Terms assigned to Ti2 act on the interval between phases."), collapse = " ")
             
             populate_ptable(
               table = results$parTable,
@@ -335,16 +340,11 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           
           # Critical points location
           if (any(!is.na(unlist(cp)))) {
-            populate_cptable(
-              table     = results$critPointsTable,
-              setup     = setupId,
-              label     = depSetupLabel,
-              taxis     = op$time,
-              daxis     = dep,
-              critPoints = cp, 
-              dfunc     = Wderivs$W, 
-              note      = if (!is.null(cp$note)) cp$note
-            )
+            if (phases == 2L)
+              cpScopes <- c(cpScopes, if (isTRUE(cp$totalInflection)) "Total Curve" else "First Phase")
+            for (i in seq_along(cpTables))
+              populate_cptable(cpTables[[i]], setupId, depSetupLabel, op$time, dep,
+                cp, Wderivs$W, phase2 = i == 2L)
           }
           
           
@@ -417,6 +417,11 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         
         
         ##### Global Info -----
+        if (phases == 2L) {
+          ## One table can contain both phase-specific and total-curve results.
+          scopes <- intersect(c("First Phase", "Total Curve"), cpScopes)
+          cpTables[[1L]]$setTitle(if (length(scopes)) paste(scopes, collapse = " / ") else "First Phase")
+        }
         
         ## Rank AUC table
         if (isTRUE(results$aucTable$visible)) {

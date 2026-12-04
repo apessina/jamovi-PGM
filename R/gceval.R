@@ -23,7 +23,7 @@ fitted_parameters <- function(
   transPars <- names(fixedTerms)
   
   ## Natural names
-  naturalNames <- c(logA="A", logK="K", Ti="Ti", eta0="W0", lambda="d")
+  naturalNames <- mspec$naturalNames
   
   ## Find intercept coefficient for each structural parameter
   interceptNames <- setNames(
@@ -375,45 +375,13 @@ fitted_random_effects <- function(
   if (!inherits(fit, "nlme"))
     return(NULL)
   
-  reStruct <-
-    fit$modelStruct$reStruct
-  
-  if (
-    is.null(reStruct) ||
-    length(reStruct) == 0L
-  ) {
+  reStruct <- fit$modelStruct$reStruct
+  if (!length(reStruct))
     return(NULL)
-  }
-  
-  
-  naturalNames <- c(
-    logA = "A",
-    logK = "K",
-    Ti = "Ti",
-    eta0 = "W0",
-    lambda = "d"
-  )
-  
-  logPars <- c(
-    "logA",
-    "logK",
-    "lambda"
-  )
-  
-  
-  ## Natural-scale reference profile
-  naturalBase <-
-    mspec$backtransform(
-      betaTrans
-    )
-  
-  ## Jacobian at reference profile
-  Jbase <-
-    mspec$jacobian(
-      betaTrans
-    )
-  
-  
+
+  ## Convert random-effect SDs at the reference profile using the model's scale
+  naturalBase <- mspec$backtransform(betaTrans)
+  Jbase <- mspec$jacobian(betaTrans)
   rows <- list()
   
   
@@ -421,84 +389,26 @@ fitted_random_effects <- function(
     
     groupLabel <- pgm_group_label(group = g, labels = randomGroupLabels)
     
-    pars <- names(randomGroups)[
-      vapply(
-        randomGroups,
-        function(x)
-          g %in% x,
-        logical(1)
-      )
-    ]
+    pars <- names(randomGroups)[vapply(randomGroups, function(x) g %in% x, logical(1))]
     
     if (!length(pars))
       next
     
     
-    vc <- as.matrix(
-      nlme::VarCorr(
-        reStruct[[g]],
-        sigma = fit$sigma
-      )
-    )
-    
-    n <- min(
-      length(pars),
-      nrow(vc)
-    )
+    vc <- as.matrix(nlme::VarCorr(reStruct[[g]], sigma = fit$sigma))
+    n <- min(length(pars), nrow(vc))
     
     
     for (i in seq_len(n)) {
       
       p <- pars[i]
       
-      tau <- as.numeric(
-        vc[i, "StdDev"]
-      )
-      
-      natural <-
-        naturalNames[[p]]
-      
-      
-      ## log(A), log(K), lambda:
-      ## exact induced lognormal SD
-      if (p %in% logPars) {
-        
-        baseEstimate <-
-          naturalBase[[natural]]
-        
-        sdNatural <-
-          baseEstimate *
-          exp(
-            0.5 * tau^2
-          ) *
-          sqrt(
-            expm1(
-              tau^2
-            )
-          )
-        
-        
-        ## eta0 = logit(W0/A):
-        ## delta-method SD on W0 scale
-      } else if (p == "eta0") {
-        
-        derivative <- as.numeric(
-          Jbase[
-            "W0",
-            "eta0"
-          ]
-        )
-        
-        sdNatural <-
-          abs(derivative) *
-          tau
-        
-        
-        ## Ti is already on natural scale
-      } else {
-        
-        sdNatural <- tau
-      }
+      tau <- as.numeric(vc[i, "StdDev"])
+      natural <- mspec$naturalNames[[p]]
+      sdNatural <- switch(mspec$randomScale[[p]],
+        lognormal = naturalBase[[natural]] * exp(0.5 * tau^2) * sqrt(expm1(tau^2)),
+        delta = abs(Jbase[natural, p]) * tau,
+        identity = tau)
       
       
       rows[[length(rows) + 1L]] <-

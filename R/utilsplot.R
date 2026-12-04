@@ -65,12 +65,8 @@ get_plot_cpoints <- function(
   
   iPoint <- critPoints$iPoint
   
-  if (op$iPoints) {
-    cpLocs[["I"]] <- list(
-      x = iPoint,
-      y = yfunc(iPoint)
-    )
-  }
+  if (op$iPoints && is.finite(iPoint))
+    cpLocs[["I"]] <- list(x = iPoint, y = yfunc(iPoint))
   
   lagPoints <- critPoints$lagPoints
   ogfPoints <- critPoints$ogfPoints
@@ -89,14 +85,26 @@ get_plot_cpoints <- function(
     list(group = "asyPoints", nmx = "ogf3", tloc = asyPoints$OGF3, label = "F3"),
     list(group = "asyPoints", nmx = "pda", tloc = asyPoints$PDA, label = "PDA")
   )
+  phase2 <- critPoints$phase2
+  if (!is.null(phase2)) {
+    if (op$iPoints && is.finite(phase2$iPoint))
+      cpLocs[["I\u2032"]] <- list(x = phase2$iPoint, y = yfunc(phase2$iPoint))
+    cpSpecs <- c(cpSpecs, list(
+      list(group = "ogfPoints", nmx = "ogfMax", tloc = phase2$ogfPoints$F1, label = "F1\u2032"),
+      list(group = "accPoints", nmx = "accMax", tloc = phase2$accPoints$P1, label = "P1\u2032"),
+      list(group = "ogfPoints", nmx = "ogfMin", tloc = phase2$ogfPoints$F2, label = "F2\u2032"),
+      list(group = "accPoints", nmx = "accMin", tloc = phase2$accPoints$P2, label = "P2\u2032"),
+      list(group = "asyPoints", nmx = "ogf3", tloc = phase2$asyPoints$OGF3, label = "F3\u2032"),
+      list(group = "asyPoints", nmx = "pda", tloc = phase2$asyPoints$PDA, label = "PDA\u2032")
+    ))
+  }
   
   for (cpSpec in cpSpecs) {
     
     if (!is.na(cpSpec$tloc) && cpSpec$nmx %in% op[[cpSpec$group]]) {
       
       cpLocs[[cpSpec$label]] <- list(
-        x = cpSpec$tloc,
-        y = yfunc(cpSpec$tloc)
+        x = cpSpec$tloc, y = yfunc(cpSpec$tloc)
       )
       
     }

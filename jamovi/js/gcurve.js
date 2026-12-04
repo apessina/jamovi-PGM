@@ -57,6 +57,10 @@ module.exports = {
         syncParameterRows(ui);
     },
 
+    modelPhase_changed: function(ui, event) {
+        syncParameterRows(ui);
+    },
+
     duplicateSetup: function(ui) {
 
         const current = asArray(ui.modeling.value());
@@ -244,57 +248,59 @@ function getSelectedModelingIndex(ui) {
 
 function syncParameterRows(ui) {
 
-    const names = [
-        'A',
-        'K',
-        ui.modelParam.value() === 'W0' ? 'W0' : 'Ti',
-        'd'
-    ];
-
-    const fixedCurrent = asArray(ui.fixedTerms.value());
-    const randomCurrent = asArray(ui.randomGroups.value());
-
-    const fixedNext =
-        normalizeParameterRows(fixedCurrent, names);
-
-    const randomNext =
-        normalizeParameterRows(randomCurrent, names);
+    const single = ui.modelPhase.value() !== 'double';
+    const w0 = ui.modelParam.value() === 'W0';
+    const names = single
+        ? ['A', 'K', w0 ? 'W0' : 'Ti', 'd']
+        : ['A1', 'K1', w0 ? 'W0' : 'Ti1', 'd1', 'A2', 'K2', w0 ? 'deltaTi' : 'Ti2', 'd2'];
 
     ui.view.model.options.beginEdit();
-
-    if (!sameValue(fixedCurrent, fixedNext))
-        ui.fixedTerms.setValue(fixedNext);
-
-    if (!sameValue(randomCurrent, randomNext))
-        ui.randomGroups.setValue(randomNext);
-
+    syncEffectRows(ui.fixedTerms, ui.fixedTerms2, names, single);
+    syncEffectRows(ui.randomGroups, ui.randomGroups2, names, single);
     ui.view.model.options.endEdit();
 }
 
 
-function normalizeParameterRows(current, names) {
+function syncEffectRows(option, oldOption, names, single) {
+
+    const current = asArray(option.value());
+    const oldRows = asArray(oldOption.value());
+    const next = normalizeParameterRows(current, names, single);
+
+    // Recover saved assignments from the separate second-phase array.
+    if (!single && oldRows.length) {
+        const second = normalizeParameterRows(oldRows, names.slice(4), false);
+        second.forEach((row, index) => {
+            if (row.terms.length)
+                next[index + 4] = row;
+        });
+    }
+
+    if (!sameValue(current, next))
+        option.setValue(next);
+    if (oldRows.length)
+        oldOption.setValue([]);
+}
+
+
+function normalizeParameterRows(current, names, single) {
+
+    const byParam = new Map(current.filter(row => row && row.param)
+        .map(row => [row.param, row]));
+    const hasSingle = ['A', 'K', 'Ti', 'd'].some(param => byParam.has(param));
+    const hasDouble = ['A1', 'K1', 'Ti1', 'd1', 'A2', 'K2', 'Ti2', 'deltaTi', 'd2']
+        .some(param => byParam.has(param));
+    const samePhase = single ? !hasDouble : !hasSingle;
 
     return names.map((param, index) => {
 
-        const row = current[index];
+        let row = samePhase ? byParam.get(param) : undefined;
+        if (!row && single && samePhase && (param === 'W0' || param === 'Ti'))
+            row = byParam.get(param === 'W0' ? 'Ti' : 'W0');
+        if (!row && single && byParam.size === 0)
+            return { param, terms: asArray(current[index]) };
 
-        if (
-            row &&
-            !Array.isArray(row) &&
-            typeof row === 'object'
-        ) {
-            return {
-                param: param,
-                terms: asArray(row.terms)
-            };
-        }
-
-        return {
-            param: param,
-            terms: Array.isArray(row)
-                ? row.slice()
-                : []
-        };
+        return { param, terms: asArray(row && row.terms) };
     });
 }
 
