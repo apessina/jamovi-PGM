@@ -121,6 +121,16 @@ Main effects and interaction terms are specified explicitly. An interaction does
 
 The same fixed-effect specification is applied to each model setup in which the corresponding structural parameter is estimated.
 
+### Fixed-effect curves
+
+In **Plot**, select **Fixed-effect curves** with **Growth curve plot**, **Comparison plot**, or both. The individual plots show one fitted curve per displayed profile. The comparison overlays those curves in one plot.
+
+For a categorical interaction, PGM plots each combination of levels observed in the data used to fit that setup. A `year:sex` interaction yields profiles such as `[year = 2005, sex = Male]`. The same year and sex are used for every parameter in that curve. For example, `A` can include the interaction, `K` can combine the two main effects, and `Ti` can vary with sex.
+
+Each categorical factor outside those interactions has one curve per observed level. Predictors outside the displayed profile are held at their fitted reference level for factors or at zero for continuous predictors. Mixed-effects curves use the fixed coefficients. A setup without a categorical fixed effect shows its fitted curve.
+
+When **Data points** is selected, each individual plot shows the observations matching its displayed levels. Critical points marked on a profile curve are calculated from that curve. The critical-point tables summarize the fitted reference curve.
+
 ## Random Effects
 
 The Random Effects section assigns grouping terms to individual growth parameters.

@@ -18,7 +18,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         )
         
         results$documentation$setVisible(!(hasDeps && hasTime))
-        cpTables <- pgm_critical_tables(results, op$modelPhase)
+        cpTables <- pgm_critical_tables(results, op)
         
         for (setup in setups) {
           
@@ -55,6 +55,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         deps <- op$deps
         time <- op$time
         corrGroups <- op$corrGroups
+        cpTables <- pgm_critical_tables(results, op)
         
         ## Get required data
         if (length(deps) == 0L || length(time) == 0L)
@@ -67,7 +68,6 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         }
         
         phases <- if (op$modelPhase == "double") 2L else 1L
-        cpTables <- pgm_critical_tables(results, op$modelPhase)
         if (phases == 2L)
           cpTables[[2L]]$setVisible(FALSE)
         fixedTermBlocks <- pgm_effect_terms(op$fixedTerms, op$fixedTerms2, op$modelParam, phases)
@@ -98,6 +98,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         curvesList <- list(tnewGlobal = tnewGlobal)
         cpList <- list()
         cpScopes <- character()
+        results$growthPlot$clear()
         aucs <- list()
         equations <- list()
         
@@ -350,24 +351,13 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           
           ##### Render Data -----
           
-          ## Growth Curve plot
-          if (op$growthPlots) {
-            growthPlot <- results$growthPlot$addItem(key = setupId)
-            
-            growthPlot$setTitle(paste("Growth Curve for", depSetupLabel))
-            
-            growthPlot$setState(
-              populate_growthplot(
-                op = op,
-                tCurves = tnew,
-                xSamples = xraw,
-                ySamples = yraw,
-                functions = Wderivs,
-                cp = cp,
-                dep = dep, time = time,
-                yLegend = depSetupLabel
-              )
-            )
+          ## Individual and multiple growth curves
+          if (op$growthPlots || op$growthComparisonPlots) {
+            plotData <- prepare_growth_plots(op, results, setup, depSetupLabel, tnew,
+              list(x = xraw, y = yraw), Wderivs, cp, fittedmodel, fittedpar$betaTrans, mspec, criticalPoints)
+            ySamplesList[names(plotData$samples)] <- plotData$samples
+            curvesList[names(plotData$curves)] <- plotData$curves
+            cpList[names(plotData$cps)] <- plotData$cps
           }
           
           ## Residuals plot
@@ -400,19 +390,6 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             )
           }
           
-          ## Growth comparison plot
-          comparisonData <- prepare_comparison_data(
-            op = op,
-            tCurves = tnew,
-            functions = Wderivs,
-            cp = cp,
-            dep = dep,
-            time = time
-          )
-          ySamplesList[[depSetupLabel]] <- list(x = xraw, y = yraw)
-          curvesList[[depSetupLabel]] <- comparisonData$curves
-          cpList[[depSetupLabel]] <- comparisonData$cps
-          
         } # close loop
         
         
@@ -444,6 +421,10 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           else
             "Growth"
           rightAxisLabel <- NULL
+          if (length(depSetupLabels) > length(ySamplesList))
+            growthComparisonPlot$setSize(700, max(500, 310 + 21 * length(depSetupLabels)))
+          else
+            growthComparisonPlot$setSize(700, 500)
           
           if (op$comparisonRightFunc != "none" && length(depSetupLabels) > 0L) {
             firstCurve <- curvesList[[depSetupLabels[[1L]]]]
@@ -456,7 +437,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           growthComparisonPlot$setState(list(
             curvesList = curvesList,
             ySamplesList = ySamplesList,
-            cpList = cpList,
+            cpList = Filter(Negate(is.null), cpList),
             timeLabel = time,
             growthAxisLabel = growthAxisLabel,
             rightAxisLabel = rightAxisLabel
@@ -593,11 +574,13 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         
         ## Create plot with samples points
         samplesColor = if ("dataPoints" %in% op$plotsElements) "grey" else NA
+        xlim <- if (op$fixedEffectCurves) range(c(samples$x, curves$growth$x))
+        ylim <- if (op$fixedEffectCurves) better_lim(c(samples$y, curves$growth$y)) else better_lim(samples$y)
         
         plot(
           samples$x, samples$y, 
           xlab = image$state$timeLabel, ylab = curves$growth$axisLabel, 
-          col = samplesColor, pch = 16, ylim = better_lim(samples$y)
+          col = samplesColor, pch = 16, xlim = xlim, ylim = ylim
         )
         
         ### Add W(t) curve
@@ -680,21 +663,26 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         curvesList <- image$state$curvesList
         ySamplesList <- image$state$ySamplesList
         
-        ## Setup labels and global time grid
+        ## Curve identifiers and global time grid
         tnewGlobal <- curvesList$tnewGlobal
-        depSetupLabels <- setdiff(names(curvesList), "tnewGlobal")
-        if (length(depSetupLabels) == 0L)
+        curveKeys <- setdiff(names(curvesList), "tnewGlobal")
+        if (!length(curveKeys))
           return(FALSE)
+        sampleKeys <- intersect(curveKeys, names(ySamplesList))
+        hasLevels <- length(curveKeys) > length(sampleKeys)
+        labels <- vapply(curveKeys, function(key) {
+          label <- curvesList[[key]]$label
+          if (is.null(label)) key else label
+        }, character(1L))
         
         ## Generate colors in the standard jamovi palette
-        jmvColors <- jmvcore::colorPalette(n = length(depSetupLabels))
+        jmvColors <- jmvcore::colorPalette(n = length(curveKeys))
         
         ## Global vertical limits
-        ylimTotal <- range(
-          unlist(lapply(ySamplesList[depSetupLabels], \(s) s$y)),
-          na.rm = TRUE
-        )
-        ylimTotal <- better_lim(ylimTotal)
+        yValues <- unlist(lapply(ySamplesList[sampleKeys], function(s) s$y))
+        if (hasLevels)
+          yValues <- c(yValues, unlist(lapply(curvesList[curveKeys], function(curve) curve$growth)))
+        ylimTotal <- better_lim(range(yValues, na.rm = TRUE))
         
         ## Global horizontal limits
         xlimTotal <- range(tnewGlobal)
@@ -702,16 +690,19 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         ## Plot settings
         par(bty = 'L')
         
-        ## Redefine plot margins to fit axis labels
-        par(mar = c(5.1, 3.1, 4.1, 3.1))  # c(5.1, 4.1, 4.1, 2.1)
+        ## Wrap the legend for factor levels below the shared time axis.
+        legendCols <- if (hasLevels) min(length(labels), max(1L, floor((par("din")[1L] - .6) /
+          max(strwidth(labels, units = "inches", cex = .85) + .5)))) else length(labels)
+        bottom <- if (hasLevels) 4.1 + .9 * ceiling(length(labels) / legendCols) else 5.1
+        par(mar = c(bottom, 3.1, 4.1, 3.1))
         par(mgp = c(2, 0.5, 0)) # c(3, 1, 0)
         
         ## First setup
-        samples <- ySamplesList[[depSetupLabels[1]]]
+        samples <- ySamplesList[[sampleKeys[1L]]]
         
-        samplesColor <- NA
-        if ("dataPoints" %in% op$plotsElements)
-          samplesColor <- adjustcolor(jmvColors[1], alpha.f = 0.3)
+        ## The comparison shows all observations from a setup once across its categories.
+        sampleColors <- if (hasLevels) rep("grey50", length(sampleKeys)) else jmvColors[match(sampleKeys, curveKeys)]
+        samplesColor <- if ("dataPoints" %in% op$plotsElements) adjustcolor(sampleColors[1L], alpha.f = 0.3) else NA
         
         plot(
           samples$x, samples$y, pch = 16, xlim = xlimTotal, ylim = ylimTotal,
@@ -720,29 +711,26 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         )
         
         ## Remaining setups
-        if ("dataPoints" %in% op$plotsElements &&
-            length(depSetupLabels) > 1L) {
-          
-          for (i in seq_along(depSetupLabels)[-1]) {
-            
-            samples <- ySamplesList[[depSetupLabels[i]]]
+        if ("dataPoints" %in% op$plotsElements) {
+          for (key in sampleKeys[-1L]) {
+            samples <- ySamplesList[[key]]
             points(samples$x, samples$y, pch = 16,
-                   col = adjustcolor(jmvColors[i], alpha.f = 0.3))
+                   col = adjustcolor(sampleColors[match(key, sampleKeys)], alpha.f = 0.3))
           }
         }
         
         ## Add growth curves
-        for (i in seq_along(depSetupLabels)) {
+        for (i in seq_along(curveKeys)) {
           
-          depSetupLabel <- depSetupLabels[i]
-          x <- curvesList[[depSetupLabel]]$x
-          ypred <- curvesList[[depSetupLabel]]$growth
+          key <- curveKeys[i]
+          x <- curvesList[[key]]$x
+          ypred <- curvesList[[key]]$growth
           
           ### W(t) curve
           lines(x, ypred, col = jmvColors[i], lwd = 2)
           
           ## Add Key Growth Points
-          cps <- image$state$cpList[[depSetupLabel]]
+          cps <- image$state$cpList[[key]]
           
           if (!is.null(cps)) {
             for (cpName in names(cps)) {
@@ -756,16 +744,21 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         }
         
         ## Make legend
-        legend(
-          "bottom", inset = c(0, -0.2), legend = depSetupLabels, bty = "n",
-          col = jmvColors, lty = 1, lwd = 2, horiz = TRUE, xpd = TRUE
-        )
+        if (hasLevels) {
+          limits <- par("usr")
+          legendY <- limits[3L] - 3 * par("csi") / par("pin")[2L] * diff(limits[3:4])
+          legend(mean(limits[1:2]), legendY, labels, xjust = .5, yjust = 1, bty = "n",
+            col = jmvColors, lty = 1, lwd = 2, cex = .85, ncol = legendCols, xpd = TRUE)
+        } else {
+          legend("bottom", inset = c(0, -0.2), legend = labels, bty = "n",
+            col = jmvColors, lty = 1, lwd = 2, horiz = TRUE, xpd = TRUE)
+        }
         
         ## Right Axis
         if (op$comparisonRightFunc != "none") {
           
           ylimRight <- better_lim(range(
-            unlist(lapply(curvesList[depSetupLabels], \(item) item$rightAxis)),
+            unlist(lapply(curvesList[curveKeys], \(item) item$rightAxis)),
             na.rm = TRUE
           ))
           
@@ -774,10 +767,10 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           plot(tnewGlobal, rep(NA_real_, length(tnewGlobal)), type="n",
                axes=FALSE, xlab="", ylab="", xlim=xlimTotal, ylim=ylimRight)
           
-          for (i in seq_along(depSetupLabels)) {
-            depSetupLabel <- depSetupLabels[i]
-            lines(curvesList[[depSetupLabel]]$x, 
-                  curvesList[[depSetupLabel]]$rightAxis, 
+          for (i in seq_along(curveKeys)) {
+            key <- curveKeys[i]
+            lines(curvesList[[key]]$x,
+                  curvesList[[key]]$rightAxis,
                   col = jmvColors[i], lty = "dashed")
           }
           

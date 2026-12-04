@@ -103,9 +103,13 @@ They indicate geometric transitions toward the late portion of the fitted trajec
 
 ## Double sigmoid
 
-The second derivative of the total curve identifies the growth-rate maxima `I` and `I′`. The intervening growth-rate minimum separates the searches for the two sets of extrema. Each critical point control applies to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (`′`) for the second phase. Points that cannot be resolved are left blank, and the Second Phase table appears when at least one requested point is available.
+PGM locates the growth-rate peaks `I` and `I′` from positive-to-negative crossings of $W''(t)$ on the total fitted curve. When two peaks and exactly one intervening minimum of $W'(t)$ are resolved, that minimum defines the boundary. At the boundary, $W''(t)$ changes from negative to positive.
 
-When the fitted curve has a single growth-rate peak that cannot be assigned to one phase, PGM reports its inflection under Total Curve and marks it `I` in the plot. A note identifies the affected setup when the same table also contains first-phase results from other setups.
+The first phase search runs from the start of the evaluated time interval to the minimum. The second runs from the minimum to the end of the interval. Both fitted components can contribute on either side of this boundary. The point separates the searches for critical points along the summed trajectory.
+
+Each critical point control applies to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (`′`) for the second phase. Points that cannot be resolved are left blank, and the Second Phase table appears when at least one requested point is available.
+
+If the fitted curve has a single growth-rate peak and only one component inflection lies in the evaluated interval, PGM assigns the peak to that phase. If the peak cannot be assigned to one phase, PGM reports the requested inflection under Total Curve and marks it `I` in the plot. A note identifies the affected setup when the same table also contains first-phase results from other setups.
 
 The onset points `F0`, `PAA` and the tangent use the first phase, with the tangent anchored at its growth-rate maximum. The threshold uses the whole trajectory. `F3′` and `PDA′` describe the approach to the final asymptote after `P2′`. All reported coordinates and AUCs use the summed curve.
 

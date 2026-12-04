@@ -278,8 +278,12 @@ populate_auctable <- function(
 }
 
 ## Critical points location
-pgm_critical_tables <- function(results, modelPhase) {
-  if (modelPhase == "double") list(results$critPoints$phase1Table, results$critPoints$phase2Table)
+pgm_critical_tables <- function(results, op) {
+  double <- op$modelPhase == "double"
+  requested <- op$iPoints || any(lengths(list(op$lagPoints, op$ogfPoints, op$accPoints, op$asyPoints)) > 0L)
+  ## The jamovi compiler omits visibility conditions on result groups.
+  results$critPoints$setVisible(double && requested)
+  if (double) list(results$critPoints$phase1Table, results$critPoints$phase2Table)
   else list(results$critPointsTable)
 }
 

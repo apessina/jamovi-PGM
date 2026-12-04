@@ -3,7 +3,7 @@ name:  gcurve
 title: Growth Curve Modeling
 menuGroup: Growth
 menuTitle: Curve Modeling
-version: '0.11.0'
+version: '0.11.1'
 jas: '1.2'
 
 description:
@@ -708,5 +708,15 @@ options:
       description:
           R: >
             random-effects grouping terms for the second phase of a Double model, by parameter name.
+
+    - name: fixedEffectCurves
+      title: Fixed-effect curves
+      type: Bool
+      default: false
+      description:
+          ui: >
+            plot observed combinations for categorical interactions and individual levels for other factors.
+          R: >
+            `TRUE` or `FALSE` (default), plot categorical fixed-effect profiles in the active growth plots
 
 ...

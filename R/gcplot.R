@@ -1,6 +1,52 @@
 
 # functions to populate plots states
 
+## Use category curves when requested and the fitted curve otherwise
+prepare_growth_plots <- function(op, results, setup, label, t, samples, functions, cp,
+    fittedmodel, betaBase, mspec, criticalPoints) {
+  levelProfiles <- if (op$fixedEffectCurves) fixed_curve_profiles(fittedmodel, betaBase, mspec)
+  profiles <- vector("list", length(levelProfiles))
+  if (!length(profiles))
+    profiles <- list(list(label = label, samples = samples, functions = functions, cp = cp))
+
+  ## Each profile uses its own curve geometry and matching fitted observations.
+  data <- fittedmodel$fitData
+  for (i in seq_along(levelProfiles)) {
+    profile <- levelProfiles[[i]]
+    settings <- profile$settings
+    observed <- Reduce(`&`, lapply(names(settings), function(v) data[[v]] == settings[[v]]))
+    Wderivs <- ur_derivative_functions(profile$beta, setup$model, op$modelParam,
+      setup$fixValue, mspec$phases)
+    profilePoints <- if ("critPoints" %in% op$plotsElements) criticalPoints(op, t, Wderivs, op$thValue)
+    profileLabel <- paste(names(settings), settings, sep = " = ", collapse = ", ")
+    profiles[[i]] <- list(label = paste0(label, " [", profileLabel, "]"),
+      samples = list(x = data$t[observed], y = data$y[observed]), functions = Wderivs, cp = profilePoints)
+  }
+
+  curves <- points <- observations <- list()
+  for (i in seq_along(profiles)) {
+    profile <- profiles[[i]]
+    ## Keep identifiers distinct even when labels or factor levels contain punctuation.
+    key <- if (op$fixedEffectCurves) paste0(nchar(setup$setupId), "_", setup$setupId, "_", i) else setup$setupId
+    if (op$growthPlots) {
+      image <- results$growthPlot$addItem(key = key)
+      image$setTitle(paste("Growth Curve for", profile$label))
+      image$setState(populate_growthplot(op, t, profile$samples$x, profile$samples$y,
+        profile$functions, profile$cp, dep = setup$var, time = op$time, yLegend = profile$label))
+    }
+    if (op$growthComparisonPlots) {
+      comparison <- prepare_comparison_data(op, t, profile$functions, profile$cp, dep = setup$var, time = op$time)
+      curveKey <- if (op$fixedEffectCurves) key else label
+      if (op$fixedEffectCurves) comparison$curves$label <- profile$label
+      curves[[curveKey]] <- comparison$curves
+      points[curveKey] <- list(comparison$cps)
+      if (i == 1L) observations[[curveKey]] <- samples
+    }
+  }
+  list(curves = curves, cps = points, samples = observations)
+}
+
+
 ## provide vectors for growthPlot state
 populate_growthplot <- function(
     op,

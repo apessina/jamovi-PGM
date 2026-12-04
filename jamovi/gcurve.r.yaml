@@ -368,12 +368,11 @@ items:
     - name: critPoints
       title: Critical Points
       type: Group
-      visible: (modelPhase:double && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0 || length(asyPoints) > 0))
       items:
         - name: phase1Table
           title: First Phase
           type: Table
-          visible: (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0)
+          visible: (modelPhase:double && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0))
           clearWith: *critPointsClearWith
           columns: *firstPhaseColumns
           refs: *critPointsRefs

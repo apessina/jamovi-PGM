@@ -467,6 +467,9 @@ children:
                           - type: ComboBox
                             name: comparisonRightFunc
                             enable: (growthComparisonPlots)
+                  - type: CheckBox
+                    name: fixedEffectCurves
+                    enable: (growthPlots || growthComparisonPlots)
               - type: Label
                 label: Plot Elements
                 children:

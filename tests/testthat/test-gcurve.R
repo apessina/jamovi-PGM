@@ -331,8 +331,9 @@ test_that("Double accepts second-phase effects in both the dedicated and combine
   for (mode in c("Ti", "W0")) {
     args <- list(data = data, deps = "weight", time = "time", modelPhase = "double",
       modelParam = mode, modeling = list(make_setup("weight")))
-    current <- do.call(gcurve, c(args, list(fixedTerms2 = fixed, randomGroups2 = random)))
-    legacy <- do.call(gcurve, c(args, list(fixedTerms = fixed, randomGroups = random)))
+    current <- do.call(gcurve, c(args, list(fixedTerms2 = fixed, randomGroups2 = random,
+      growthPlots = TRUE, fixedEffectCurves = TRUE)))
+    legacy <- do.call(gcurve, c(args, list(fixedTerms = fixed, randomGroups = random, growthPlots = TRUE)))
     par <- current$parTable$asDF
     ran <- current$randomTable$asDF
 
@@ -341,6 +342,10 @@ test_that("Double accepts second-phase effects in both the dedicated and combine
     expect_equal(par, legacy$parTable$asDF)
     expect_equal(ran, legacy$randomTable$asDF)
     expect_equal(pgm_effect_terms(NULL, fixed, mode, 1L), pgm_parameter_terms(NULL, mode))
+    curves <- lapply(current$growthPlot$items, function(image) image$state$curves$growth$y)
+    expect_length(curves, 2L)
+    expect_equal(curves[[1L]], legacy$growthPlot$items[[1L]]$state$curves$growth$y)
+    expect_gt(tail(curves[[2L]] - curves[[1L]], 1L), 5)
   }
 })
 
@@ -374,11 +379,24 @@ test_that("one critical point control populates both Double phase tables", {
   first <- results$critPoints$phase1Table$asDF
   second <- results$critPoints$phase2Table$asDF
   expect_false(results$critPointsTable$visible)
+  expect_true(results$critPoints$visible)
   expect_true(results$critPoints$phase2Table$visible)
   expect_named(first, c("var", "Axis", "P1"))
   expect_named(second, c("var", "Axis", "P1p"))
   expect_true(all(is.finite(c(first$P1, second$P1p))))
   expect_setequal(names(results$growthPlot$items[[1L]]$state$cps), c("P1", "P1\u2032"))
+})
+
+
+test_that("Single shows only the standalone critical points table", {
+  results <- gcurve(data = make_logistic_data(), deps = "weight", time = "time",
+    modeling = list(make_setup("weight")), iPoints = TRUE, growthPlots = TRUE, fixedEffectCurves = TRUE)
+  expect_true(results$critPointsTable$visible)
+  expect_true(all(is.finite(results$critPointsTable$asDF$iPoint)))
+  expect_false(results$critPoints$visible)
+  expect_false(results$critPoints$phase1Table$visible)
+  expect_length(results$growthPlot$items, 1L)
+  expect_identical(results$growthPlot$items[[1L]]$title, "Growth Curve for weight: M1")
 })
 
 
@@ -433,4 +451,75 @@ test_that("Double reports the total-curve inflection when both components yield 
   expect_true(mixed$critPoints$phase2Table$visible)
   expect_equal(mixed$critPoints$phase1Table$asDF$iPoint[1L], total$asDF$iPoint[1L], tolerance = 1e-4)
   expect_equal(mixed$critPoints$phase2Table$asDF$iPointp[3L], 34, tolerance = .001)
+})
+
+
+test_that("fixed-effect curves show two level plots per setup and one shared comparison", {
+  data <- expand.grid(time = seq(0, 24, .5), treatment = c("A", "B"))
+  data$weight <- with(data, logistic_ti(time, 110 * exp(.18 * (treatment == "B")),
+    .09 * exp(.13 * (treatment == "B")), 10) + .15 * sin(1.3 * time + as.integer(treatment)))
+  data$size <- 1.1 * data$weight
+  setups <- list(make_setup("weight"),
+    utils::modifyList(make_setup("weight"), list(setupId = "test_2", setupLabel = "M2")),
+    utils::modifyList(make_setup("size"), list(setupId = "test_3")))
+  fixed <- list(list(param = "A", terms = list(list("treatment"))),
+    list(param = "K", terms = list(list("treatment"))))
+  args <- list(data = data, deps = c("weight", "size"), time = "time", modeling = setups, fixedTerms = fixed,
+    growthComparisonPlots = TRUE, growthPlots = TRUE, plotsElements = c("critPoints", "dataPoints"), iPoints = TRUE)
+  base <- do.call(gcurve, args)
+  results <- do.call(gcurve, c(args, list(fixedEffectCurves = TRUE)))
+  plots <- results$growthPlot$items
+  labels <- vapply(plots, function(image) image$state$curves$growth$legend, character(1L))
+  comparison <- results$growthComparisonPlot$state
+
+  expect_length(base$growthPlot$items, 3L)
+  expect_length(plots, 6L)
+  expect_equal(unname(labels), paste(rep(c("weight: M1", "weight: M2", "size: M1"), each = 2L),
+    c("[treatment = A]", "[treatment = B]")))
+  expect_equal(unname(labels), unname(vapply(comparison$curvesList[-1L], `[[`, character(1L), "label")))
+  expect_length(comparison$ySamplesList, 3L)
+  expect_equal(plots[[1L]]$state$curves$growth$y, base$growthPlot$items[[1L]]$state$curves$growth$y)
+  expect_equal(plots[[2L]]$state$samples$y, data$weight[data$treatment == "B"])
+  expect_equal(results$parTable$asDF, base$parTable$asDF)
+})
+
+
+test_that("interaction curves apply joint levels to every affected parameter", {
+  data <- expand.grid(time = seq(0, 32, .5), year = c("2004", "2005", "2017"), sex = c("Female", "Male"))
+  data$sex <- ordered(data$sex, levels = c("Female", "Male"))
+  amplitude <- function(y, male) c(110, 120, 100)[y] * exp((.10 + c(.04, .20, -.20)[y]) * male)
+  rate <- function(y, male) .09 * exp(c(0, .12, -.09)[y] + .09 * male)
+  timing <- function(male) 10 + .8 * male
+  data$weight <- with(data, logistic_ti(time, amplitude(as.integer(year), sex == "Male"),
+    rate(as.integer(year), sex == "Male"), timing(sex == "Male")) + .12 * sin(1.3 * time + as.integer(year) + as.integer(sex)))
+  fixed <- list(list(param = "A", terms = list(list("year"), list("sex"), list(c("sex", "year")))),
+    list(param = "K", terms = list(list("year"), list("sex"))), list(param = "Ti", terms = list(list("sex"))))
+  results <- gcurve(data = data, deps = "weight", time = "time", modeling = list(make_setup("weight")),
+    fixedTerms = fixed, growthPlots = TRUE, growthComparisonPlots = TRUE, fixedEffectCurves = TRUE)
+  curves <- results$growthComparisonPlot$state$curvesList[-1L]
+  labels <- vapply(curves, `[[`, character(1L), "label")
+  expectedLabels <- paste0("weight: M1 [year = ", rep(levels(data$year), 2L), ", sex = ",
+    rep(levels(data$sex), each = 3L), "]")
+
+  expect_length(results$growthPlot$items, 6L)
+  expect_equal(unname(labels), expectedLabels)
+  for (i in seq_along(curves)) {
+    year <- (i - 1L) %% 3L + 1L
+    male <- i > 3L
+    expected <- logistic_ti(curves[[i]]$x, amplitude(year, male), rate(year, male), timing(male))
+    expect_lt(max(abs(curves[[i]]$growth - expected)), .15)
+    state <- results$growthPlot$items[[i]]$state
+    expect_equal(state$curves$growth$legend, labels[[i]])
+    expect_equal(state$samples$y, data$weight[as.integer(data$year) == year & (data$sex == "Male") == male])
+  }
+})
+
+
+test_that("plot profiles use observed interaction combinations once per term", {
+  data <- data.frame(year = factor(c("2004", "2005", "2005", "2005")), sex = factor(c("F", "F", "M", "M")),
+    site = factor(c("A", "B", "A", "B")))
+  fixed <- list(logA = list("year", "sex", c("sex", "year")), logK = list(c("year", "sex"), "site"))
+  settings <- fixed_curve_settings(data, fixed)
+  expect_identical(settings, list(c(year = "2004", sex = "F"), c(year = "2005", sex = "F"),
+    c(year = "2005", sex = "M"), c(site = "A"), c(site = "B")))
 })

@@ -631,6 +631,61 @@ build_profile <- function(
 }
 
 
+## Select observed profiles for categorical interactions and remaining factors
+fixed_curve_settings <- function(data, fixedTerms) {
+  terms <- unlist(lapply(fixedTerms, pgm_normalize_terms), recursive = FALSE, use.names = FALSE)
+  variables <- unique(unlist(terms, use.names = FALSE))
+  factors <- variables[vapply(data[variables], is.factor, logical(1L))]
+  interactions <- Filter(function(term) length(term) > 1L && all(term %in% factors), terms)
+  ## A term assigned in several parameters produces one set of profiles.
+  interactions <- unique(lapply(interactions, function(term) intersect(factors, term)))
+  groups <- c(interactions, as.list(setdiff(factors, unlist(interactions, use.names = FALSE))))
+  unlist(lapply(groups, function(group) {
+    observed <- unique(data[group])
+    observed <- observed[do.call(order, unname(rev(as.list(observed)))), , drop = FALSE]
+    lapply(seq_len(nrow(observed)), function(i) profile_settings(observed[i, , drop = FALSE]))
+  }), recursive = FALSE, use.names = FALSE)
+}
+
+
+## Apply each profile to all structural parameters on the fitted scale
+fixed_curve_profiles <- function(fittedmodel, betaBase, mspec) {
+  data <- fittedmodel$fitData
+  fixedTerms <- fittedmodel$fixedTerms
+  settings <- fixed_curve_settings(data, fixedTerms)
+  if (!length(settings))
+    return(list())
+
+  factors <- unique(unlist(lapply(settings, names), use.names = FALSE))
+  rows <- seq_along(settings)
+  beta <- matrix(rep(betaBase, each = length(rows)), nrow = length(rows),
+    dimnames = list(NULL, names(betaBase)))
+  context <- list(fixedTerms = fixedTerms, data = data)
+  coefficients <- get_fixed_coef(fittedmodel$fit)
+  ## Reuse contrasts from the fitting data. Stored nlme contrasts can relabel columns.
+  contrasts <- Filter(Negate(is.null), lapply(data[factors], attr, which = "contrasts"))
+
+  for (p in names(fixedTerms)[lengths(fixedTerms) > 0L]) {
+    ref <- reference_profile(p, context)
+    values <- ref[rep(1L, length(rows)), , drop = FALSE]
+    for (v in intersect(names(ref), factors)) {
+      configured <- vapply(settings, function(profile) profile[v], character(1L))
+      select <- !is.na(configured)
+      values[[v]][select] <- configured[select]
+    }
+    ## Use the fitted design, including interactions and the original factor contrasts.
+    formula <- stats::delete.response(stats::terms(pgm_fixed_formula(p, fixedTerms[[p]])))
+    design <- stats::model.matrix(formula, values, contrasts.arg = contrasts[intersect(names(contrasts), names(ref))])
+    coefNames <- paste0(p, ".", colnames(design))
+    if (!all(coefNames %in% names(coefficients)))
+      stop("Fixed-effect design does not match fitted coefficients for parameter ", p, ".", call. = FALSE)
+    beta[, p] <- drop(design %*% coefficients[coefNames])
+  }
+
+  lapply(rows, function(i) list(settings = settings[[i]], beta = mspec$backtransform(beta[i, ])))
+}
+
+
 ##
 reference_levels <- function(
     p,

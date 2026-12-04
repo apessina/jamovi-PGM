@@ -54,7 +54,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             plotsElements = NULL,
             timeAxisFactor = 20,
             fixedTerms2 = list(),
-            randomGroups2 = list(), ...) {
+            randomGroups2 = list(),
+            fixedEffectCurves = FALSE, ...) {
 
             super$initialize(
                 package="PGM",
@@ -416,6 +417,10 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                         jmvcore::OptionTerms$new(
                             "terms",
                             NULL))))
+            private$..fixedEffectCurves <- jmvcore::OptionBool$new(
+                "fixedEffectCurves",
+                fixedEffectCurves,
+                default=FALSE)
 
             self$.addOption(private$..deps)
             self$.addOption(private$..time)
@@ -458,6 +463,7 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$.addOption(private$..timeAxisFactor)
             self$.addOption(private$..fixedTerms2)
             self$.addOption(private$..randomGroups2)
+            self$.addOption(private$..fixedEffectCurves)
         }),
     active = list(
         deps = function() private$..deps$value,
@@ -500,7 +506,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         plotsElements = function() private$..plotsElements$value,
         timeAxisFactor = function() private$..timeAxisFactor$value,
         fixedTerms2 = function() private$..fixedTerms2$value,
-        randomGroups2 = function() private$..randomGroups2$value),
+        randomGroups2 = function() private$..randomGroups2$value,
+        fixedEffectCurves = function() private$..fixedEffectCurves$value),
     private = list(
         ..deps = NA,
         ..time = NA,
@@ -542,7 +549,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         ..plotsElements = NA,
         ..timeAxisFactor = NA,
         ..fixedTerms2 = NA,
-        ..randomGroups2 = NA)
+        ..randomGroups2 = NA,
+        ..fixedEffectCurves = NA)
 )
 
 gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
@@ -960,7 +968,7 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                             options=options,
                             name="phase1Table",
                             title="First Phase",
-                            visible="(iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0)",
+                            visible="(modelPhase:double && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0))",
                             clearWith=list(
                                 "deps",
                                 "time",
@@ -1272,6 +1280,8 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   model, by parameter name.
 #' @param randomGroups2 random-effects grouping terms for the second phase of
 #'   a Double model, by parameter name.
+#' @param fixedEffectCurves \code{TRUE} or \code{FALSE} (default), plot
+#'   categorical fixed-effect profiles in the active growth plots
 #' @return A results object containing:
 #' \tabular{llllll}{
 #'   \code{results$documentation} \tab \tab \tab \tab \tab a html \cr
@@ -1346,7 +1356,8 @@ gcurve <- function(
     plotsElements = NULL,
     timeAxisFactor = 20,
     fixedTerms2 = list(),
-    randomGroups2 = list()) {
+    randomGroups2 = list(),
+    fixedEffectCurves = FALSE) {
 
     if ( ! requireNamespace("jmvcore", quietly=TRUE))
         stop("gcurve requires jmvcore to be installed (restart may be required)")
@@ -1404,7 +1415,8 @@ gcurve <- function(
         plotsElements = plotsElements,
         timeAxisFactor = timeAxisFactor,
         fixedTerms2 = fixedTerms2,
-        randomGroups2 = randomGroups2)
+        randomGroups2 = randomGroups2,
+        fixedEffectCurves = fixedEffectCurves)
 
     analysis <- gcurveClass$new(
         options = options,
