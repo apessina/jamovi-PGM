@@ -479,16 +479,21 @@ window.Quarto = {
   <li><a href="#ti" id="toc-ti" class="nav-link" data-scroll-target="#ti"><span class="header-section-number">5.2.1</span> Ti</a></li>
   <li><a href="#w0" id="toc-w0" class="nav-link" data-scroll-target="#w0"><span class="header-section-number">5.2.2</span> W0</a></li>
   </ul></li>
-  <li><a href="#selecting-a-growth-model" id="toc-selecting-a-growth-model" class="nav-link" data-scroll-target="#selecting-a-growth-model"><span class="header-section-number">5.3</span> Selecting a growth model</a></li>
-  <li><a href="#fixed-asymptote" id="toc-fixed-asymptote" class="nav-link" data-scroll-target="#fixed-asymptote"><span class="header-section-number">5.4</span> Fixed asymptote</a></li>
-  <li><a href="#residual-variance" id="toc-residual-variance" class="nav-link" data-scroll-target="#residual-variance"><span class="header-section-number">5.5</span> Residual variance</a></li>
-  <li><a href="#residual-correlation" id="toc-residual-correlation" class="nav-link" data-scroll-target="#residual-correlation"><span class="header-section-number">5.6</span> Residual correlation</a></li>
-  <li><a href="#fixed-effects" id="toc-fixed-effects" class="nav-link" data-scroll-target="#fixed-effects"><span class="header-section-number">5.7</span> Fixed Effects</a></li>
-  <li><a href="#random-effects" id="toc-random-effects" class="nav-link" data-scroll-target="#random-effects"><span class="header-section-number">5.8</span> Random Effects</a></li>
-  <li><a href="#correlation-groups" id="toc-correlation-groups" class="nav-link" data-scroll-target="#correlation-groups"><span class="header-section-number">5.9</span> Correlation Groups</a></li>
-  <li><a href="#estimation-pathway" id="toc-estimation-pathway" class="nav-link" data-scroll-target="#estimation-pathway"><span class="header-section-number">5.10</span> Estimation pathway</a></li>
-  <li><a href="#recommended-workflow" id="toc-recommended-workflow" class="nav-link" data-scroll-target="#recommended-workflow"><span class="header-section-number">5.11</span> Recommended workflow</a></li>
-  <li><a href="#multiple-modeling-setups" id="toc-multiple-modeling-setups" class="nav-link" data-scroll-target="#multiple-modeling-setups"><span class="header-section-number">5.12</span> Multiple modeling setups</a></li>
+  <li><a href="#growth-phases" id="toc-growth-phases" class="nav-link" data-scroll-target="#growth-phases"><span class="header-section-number">5.3</span> Growth phases</a></li>
+  <li><a href="#selecting-a-growth-model" id="toc-selecting-a-growth-model" class="nav-link" data-scroll-target="#selecting-a-growth-model"><span class="header-section-number">5.4</span> Selecting a growth model</a></li>
+  <li><a href="#fixed-asymptote" id="toc-fixed-asymptote" class="nav-link" data-scroll-target="#fixed-asymptote"><span class="header-section-number">5.5</span> Fixed asymptote</a></li>
+  <li><a href="#residual-variance" id="toc-residual-variance" class="nav-link" data-scroll-target="#residual-variance"><span class="header-section-number">5.6</span> Residual variance</a></li>
+  <li><a href="#residual-correlation" id="toc-residual-correlation" class="nav-link" data-scroll-target="#residual-correlation"><span class="header-section-number">5.7</span> Residual correlation</a></li>
+  <li><a href="#fixed-effects" id="toc-fixed-effects" class="nav-link" data-scroll-target="#fixed-effects"><span class="header-section-number">5.8</span> Fixed Effects</a>
+  <ul class="collapse">
+  <li><a href="#fixed-effect-curves" id="toc-fixed-effect-curves" class="nav-link" data-scroll-target="#fixed-effect-curves"><span class="header-section-number">5.8.1</span> Fixed-effect curves</a></li>
+  </ul></li>
+  <li><a href="#random-effects" id="toc-random-effects" class="nav-link" data-scroll-target="#random-effects"><span class="header-section-number">5.9</span> Random Effects</a></li>
+  <li><a href="#correlation-groups" id="toc-correlation-groups" class="nav-link" data-scroll-target="#correlation-groups"><span class="header-section-number">5.10</span> Correlation Groups</a></li>
+  <li><a href="#estimation-pathway" id="toc-estimation-pathway" class="nav-link" data-scroll-target="#estimation-pathway"><span class="header-section-number">5.11</span> Estimation pathway</a></li>
+  <li><a href="#critical-points" id="toc-critical-points" class="nav-link" data-scroll-target="#critical-points"><span class="header-section-number">5.12</span> Critical points</a></li>
+  <li><a href="#recommended-workflow" id="toc-recommended-workflow" class="nav-link" data-scroll-target="#recommended-workflow"><span class="header-section-number">5.13</span> Recommended workflow</a></li>
+  <li><a href="#multiple-modeling-setups" id="toc-multiple-modeling-setups" class="nav-link" data-scroll-target="#multiple-modeling-setups"><span class="header-section-number">5.14</span> Multiple modeling setups</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/apessina/jamovi-PGM/edit/main/first-analysis.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/apessina/jamovi-PGM/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -543,8 +548,13 @@ window.Quarto = {
 <p>The parameterization is selected globally for the analysis and the corresponding parameter label is updated in the Fixed Effects and Random Effects sections.</p>
 </section>
 </section>
-<section id="selecting-a-growth-model" class="level2" data-number="5.3">
-<h2 data-number="5.3" class="anchored" data-anchor-id="selecting-a-growth-model"><span class="header-section-number">5.3</span> Selecting a growth model</h2>
+<section id="growth-phases" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="growth-phases"><span class="header-section-number">5.3</span> Growth phases</h2>
+<p>Use <strong>Phases</strong> to choose between a Single curve and a Double curve. Double fits the sum of two components from the selected growth model and is available with both <code>Ti</code> and <code>W0</code>.</p>
+<p>In the Fixed Effects and Random Effects sections, parameters for both components appear in the same Parameters list. For example, a predictor or grouping variable can be assigned independently to <code>A1</code> or <code>A2</code>.</p>
+</section>
+<section id="selecting-a-growth-model" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="selecting-a-growth-model"><span class="header-section-number">5.4</span> Selecting a growth model</h2>
 <p>Each setup may use one of the following Unified models:</p>
 <ul>
 <li>Richards;</li>
@@ -556,15 +566,15 @@ window.Quarto = {
 <p>Richards additionally estimates the shape parameter <span class="math inline">\(d\)</span>.</p>
 <p>Different equations should be compared using model adequacy, biological plausibility, convergence, and residual diagnostics rather than fit statistics alone.</p>
 </section>
-<section id="fixed-asymptote" class="level2" data-number="5.4">
-<h2 data-number="5.4" class="anchored" data-anchor-id="fixed-asymptote"><span class="header-section-number">5.4</span> Fixed asymptote</h2>
+<section id="fixed-asymptote" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="fixed-asymptote"><span class="header-section-number">5.5</span> Fixed asymptote</h2>
 <p>A positive value may be entered in the <strong>Asymptote</strong> column of a Model Setup.</p>
-<p>When supplied, <span class="math inline">\(A\)</span> is treated as fixed rather than estimated for that setup.</p>
+<p>When supplied, this value fixes <span class="math inline">\(A\)</span> for Single or the final asymptote <span class="math inline">\(A_1+A_2\)</span> for Double.</p>
 <p>This may be useful when the upper asymptote is externally known or when incomplete late-stage data make free asymptote estimation scientifically inappropriate.</p>
-<p>Because <span class="math inline">\(A\)</span> is then not an estimated parameter, fixed or random effects assigned to <span class="math inline">\(A\)</span> are not fitted for that setup.</p>
+<p>With a fixed asymptote, Single omits effects assigned to <span class="math inline">\(A\)</span>. Double omits effects assigned to <span class="math inline">\(A_2\)</span> and applies effects assigned to <span class="math inline">\(A_1\)</span> to the share contributed by the first component.</p>
 </section>
-<section id="residual-variance" class="level2" data-number="5.5">
-<h2 data-number="5.5" class="anchored" data-anchor-id="residual-variance"><span class="header-section-number">5.5</span> Residual variance</h2>
+<section id="residual-variance" class="level2" data-number="5.6">
+<h2 data-number="5.6" class="anchored" data-anchor-id="residual-variance"><span class="header-section-number">5.6</span> Residual variance</h2>
 <p>The <strong>Variance</strong> column controls the residual variance function.</p>
 <p>Available options are:</p>
 <ul>
@@ -575,8 +585,8 @@ window.Quarto = {
 </ul>
 <p>Use a variance function when residual spread changes systematically with the fitted response.</p>
 </section>
-<section id="residual-correlation" class="level2" data-number="5.6">
-<h2 data-number="5.6" class="anchored" data-anchor-id="residual-correlation"><span class="header-section-number">5.6</span> Residual correlation</h2>
+<section id="residual-correlation" class="level2" data-number="5.7">
+<h2 data-number="5.7" class="anchored" data-anchor-id="residual-correlation"><span class="header-section-number">5.7</span> Residual correlation</h2>
 <p>The <strong>Correlation</strong> column controls residual serial dependence.</p>
 <p>Available options are:</p>
 <ul>
@@ -588,8 +598,8 @@ window.Quarto = {
 <p>AR(1) is most appropriate for approximately equally spaced repeated observations.</p>
 <p>CAR(1) uses the actual temporal distance and is generally preferable for irregularly spaced observations.</p>
 </section>
-<section id="fixed-effects" class="level2" data-number="5.7">
-<h2 data-number="5.7" class="anchored" data-anchor-id="fixed-effects"><span class="header-section-number">5.7</span> Fixed Effects</h2>
+<section id="fixed-effects" class="level2" data-number="5.8">
+<h2 data-number="5.8" class="anchored" data-anchor-id="fixed-effects"><span class="header-section-number">5.8</span> Fixed Effects</h2>
 <p>The Fixed Effects section assigns predictors to individual growth parameters.</p>
 <p>For example, the terms</p>
 <p><code>sex</code><br>
@@ -607,9 +617,16 @@ window.Quarto = {
 <p>The exact internal parameter scale depends on the selected growth parameter.</p>
 <p>Main effects and interaction terms are specified explicitly. An interaction does not replace its component main effects unless that is the intended model.</p>
 <p>The same fixed-effect specification is applied to each model setup in which the corresponding structural parameter is estimated.</p>
+<section id="fixed-effect-curves" class="level3" data-number="5.8.1">
+<h3 data-number="5.8.1" class="anchored" data-anchor-id="fixed-effect-curves"><span class="header-section-number">5.8.1</span> Fixed-effect curves</h3>
+<p>In <strong>Plot</strong>, select <strong>Fixed-effect curves</strong> with <strong>Growth curve plot</strong>, <strong>Comparison plot</strong>, or both. The individual plots show one fitted curve per displayed profile. The comparison overlays those curves in one plot.</p>
+<p>For a categorical interaction, PGM plots each combination of levels observed in the data used to fit that setup. A <code>year:sex</code> interaction yields profiles such as <code>[year = 2005, sex = Male]</code>. The same year and sex are used for every parameter in that curve. For example, <code>A</code> can include the interaction, <code>K</code> can combine the two main effects, and <code>Ti</code> can vary with sex.</p>
+<p>Each categorical factor outside those interactions has one curve per observed level. Predictors outside the displayed profile are held at their fitted reference level for factors or at zero for continuous predictors. Mixed-effects curves use the fixed coefficients. A setup without a categorical fixed effect shows its fitted curve.</p>
+<p>When <strong>Data points</strong> is selected, each individual plot shows the observations matching its displayed levels. Critical points marked on a profile curve are calculated from that curve. The critical-point tables summarize the fitted reference curve.</p>
 </section>
-<section id="random-effects" class="level2" data-number="5.8">
-<h2 data-number="5.8" class="anchored" data-anchor-id="random-effects"><span class="header-section-number">5.8</span> Random Effects</h2>
+</section>
+<section id="random-effects" class="level2" data-number="5.9">
+<h2 data-number="5.9" class="anchored" data-anchor-id="random-effects"><span class="header-section-number">5.9</span> Random Effects</h2>
 <p>The Random Effects section assigns grouping terms to individual growth parameters.</p>
 <p>For example, the Imperial Shag dataset distributed with PGM contains chick and nest identifiers <span class="citation" data-cites="svagelj2021">(<a href="references.html#ref-svagelj2021" role="doc-biblioref">Svagelj et al. 2021</a>)</span>:</p>
 <p><code>A: chickID</code></p>
@@ -625,8 +642,8 @@ window.Quarto = {
 <p>Random-effect interaction terms therefore describe combined grouping units; they are not fixed-effect interactions and are not random slopes for predictor variables.</p>
 <p>Within each grouping level, PGM currently uses a diagonal covariance structure for multiple random growth parameters.</p>
 </section>
-<section id="correlation-groups" class="level2" data-number="5.9">
-<h2 data-number="5.9" class="anchored" data-anchor-id="correlation-groups"><span class="header-section-number">5.9</span> Correlation Groups</h2>
+<section id="correlation-groups" class="level2" data-number="5.10">
+<h2 data-number="5.10" class="anchored" data-anchor-id="correlation-groups"><span class="header-section-number">5.10</span> Correlation Groups</h2>
 <p>Correlation Groups define the grouping hierarchy for residual autocorrelation.</p>
 <p>For example:</p>
 <p><code>nestID</code><br>
@@ -634,8 +651,8 @@ window.Quarto = {
 <p>corresponds to an outer-to-inner hierarchy equivalent to <code>nestID/chickID</code>.</p>
 <p>When random effects are also present, PGM reconciles their hierarchy with the selected correlation groups and stops with an informative error if the structures are incompatible.</p>
 </section>
-<section id="estimation-pathway" class="level2" data-number="5.10">
-<h2 data-number="5.10" class="anchored" data-anchor-id="estimation-pathway"><span class="header-section-number">5.10</span> Estimation pathway</h2>
+<section id="estimation-pathway" class="level2" data-number="5.11">
+<h2 data-number="5.11" class="anchored" data-anchor-id="estimation-pathway"><span class="header-section-number">5.11</span> Estimation pathway</h2>
 <p>PGM always starts from a Levenberg–Marquardt nonlinear fit.</p>
 <p>The final estimator then depends on the requested model:</p>
 <ul>
@@ -644,8 +661,13 @@ window.Quarto = {
 <li>NLME when at least one random effect is requested.</li>
 </ul>
 </section>
-<section id="recommended-workflow" class="level2" data-number="5.11">
-<h2 data-number="5.11" class="anchored" data-anchor-id="recommended-workflow"><span class="header-section-number">5.11</span> Recommended workflow</h2>
+<section id="critical-points" class="level2" data-number="5.12">
+<h2 data-number="5.12" class="anchored" data-anchor-id="critical-points"><span class="header-section-number">5.12</span> Critical points</h2>
+<p>Select the points to report in <strong>Critical Points</strong>. Each located point has a row for its time and a row for its fitted response. Points used internally to locate another point appear only when selected. Double groups the results by phase.</p>
+<p>Under <strong>Uncertainty</strong>, select <strong>Confidence intervals</strong> to add approximate 95% limits and the number of simulations that identified each point. <strong>Coefficient draws</strong> accepts 200 to 2,000 draws per fitted model and defaults to 200. See <a href="./methods/critical-points.html#uncertainty">Critical Points</a> for the calculation and interpretation.</p>
+</section>
+<section id="recommended-workflow" class="level2" data-number="5.13">
+<h2 data-number="5.13" class="anchored" data-anchor-id="recommended-workflow"><span class="header-section-number">5.13</span> Recommended workflow</h2>
 <p>A defensible analysis commonly follows this sequence:</p>
 <ol type="1">
 <li>inspect the observed trajectories;</li>
@@ -660,8 +682,8 @@ window.Quarto = {
 <li>interpret derivative-based descriptors only after accepting the underlying fitted model.</li>
 </ol>
 </section>
-<section id="multiple-modeling-setups" class="level2" data-number="5.12">
-<h2 data-number="5.12" class="anchored" data-anchor-id="multiple-modeling-setups"><span class="header-section-number">5.12</span> Multiple modeling setups</h2>
+<section id="multiple-modeling-setups" class="level2" data-number="5.14">
+<h2 data-number="5.14" class="anchored" data-anchor-id="multiple-modeling-setups"><span class="header-section-number">5.14</span> Multiple modeling setups</h2>
 <p>PGM allows several response-model setups in the same analysis.</p>
 <p>This can be used to compare:</p>
 <ul>

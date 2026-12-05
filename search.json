@@ -260,11 +260,21 @@
     ]
   },
   {
+    "objectID": "first-analysis.html#growth-phases",
+    "href": "first-analysis.html#growth-phases",
+    "title": "5  Running an analysis",
+    "section": "5.3 Growth phases",
+    "text": "5.3 Growth phases\nUse Phases to choose between a Single curve and a Double curve. Double fits the sum of two components from the selected growth model and is available with both Ti and W0.\nIn the Fixed Effects and Random Effects sections, parameters for both components appear in the same Parameters list. For example, a predictor or grouping variable can be assigned independently to A1 or A2.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
+    ]
+  },
+  {
     "objectID": "first-analysis.html#selecting-a-growth-model",
     "href": "first-analysis.html#selecting-a-growth-model",
     "title": "5  Running an analysis",
-    "section": "5.3 Selecting a growth model",
-    "text": "5.3 Selecting a growth model\nEach setup may use one of the following Unified models:\n\nRichards;\nGompertz;\nLogistic;\nvon Bertalanffy.\n\nThe three-parameter models are special cases of the Unified-Richards family and retain the same interpretation of the common parameters.\nRichards additionally estimates the shape parameter \\(d\\).\nDifferent equations should be compared using model adequacy, biological plausibility, convergence, and residual diagnostics rather than fit statistics alone.",
+    "section": "5.4 Selecting a growth model",
+    "text": "5.4 Selecting a growth model\nEach setup may use one of the following Unified models:\n\nRichards;\nGompertz;\nLogistic;\nvon Bertalanffy.\n\nThe three-parameter models are special cases of the Unified-Richards family and retain the same interpretation of the common parameters.\nRichards additionally estimates the shape parameter \\(d\\).\nDifferent equations should be compared using model adequacy, biological plausibility, convergence, and residual diagnostics rather than fit statistics alone.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -273,8 +283,8 @@
     "objectID": "first-analysis.html#fixed-asymptote",
     "href": "first-analysis.html#fixed-asymptote",
     "title": "5  Running an analysis",
-    "section": "5.4 Fixed asymptote",
-    "text": "5.4 Fixed asymptote\nA positive value may be entered in the Asymptote column of a Model Setup.\nWhen supplied, \\(A\\) is treated as fixed rather than estimated for that setup.\nThis may be useful when the upper asymptote is externally known or when incomplete late-stage data make free asymptote estimation scientifically inappropriate.\nBecause \\(A\\) is then not an estimated parameter, fixed or random effects assigned to \\(A\\) are not fitted for that setup.",
+    "section": "5.5 Fixed asymptote",
+    "text": "5.5 Fixed asymptote\nA positive value may be entered in the Asymptote column of a Model Setup.\nWhen supplied, this value fixes \\(A\\) for Single or the final asymptote \\(A_1+A_2\\) for Double.\nThis may be useful when the upper asymptote is externally known or when incomplete late-stage data make free asymptote estimation scientifically inappropriate.\nWith a fixed asymptote, Single omits effects assigned to \\(A\\). Double omits effects assigned to \\(A_2\\) and applies effects assigned to \\(A_1\\) to the share contributed by the first component.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -283,8 +293,8 @@
     "objectID": "first-analysis.html#residual-variance",
     "href": "first-analysis.html#residual-variance",
     "title": "5  Running an analysis",
-    "section": "5.5 Residual variance",
-    "text": "5.5 Residual variance\nThe Variance column controls the residual variance function.\nAvailable options are:\n\nNone;\nPower;\nExponential;\nConstant-plus-power.\n\nUse a variance function when residual spread changes systematically with the fitted response.",
+    "section": "5.6 Residual variance",
+    "text": "5.6 Residual variance\nThe Variance column controls the residual variance function.\nAvailable options are:\n\nNone;\nPower;\nExponential;\nConstant-plus-power.\n\nUse a variance function when residual spread changes systematically with the fitted response.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -293,8 +303,8 @@
     "objectID": "first-analysis.html#residual-correlation",
     "href": "first-analysis.html#residual-correlation",
     "title": "5  Running an analysis",
-    "section": "5.6 Residual correlation",
-    "text": "5.6 Residual correlation\nThe Correlation column controls residual serial dependence.\nAvailable options are:\n\nNone;\nAR(1);\nCAR(1).\n\nWhen AR(1) or CAR(1) is selected, one or more variables must be assigned under Correlation Groups.\nAR(1) is most appropriate for approximately equally spaced repeated observations.\nCAR(1) uses the actual temporal distance and is generally preferable for irregularly spaced observations.",
+    "section": "5.7 Residual correlation",
+    "text": "5.7 Residual correlation\nThe Correlation column controls residual serial dependence.\nAvailable options are:\n\nNone;\nAR(1);\nCAR(1).\n\nWhen AR(1) or CAR(1) is selected, one or more variables must be assigned under Correlation Groups.\nAR(1) is most appropriate for approximately equally spaced repeated observations.\nCAR(1) uses the actual temporal distance and is generally preferable for irregularly spaced observations.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -303,8 +313,8 @@
     "objectID": "first-analysis.html#fixed-effects",
     "href": "first-analysis.html#fixed-effects",
     "title": "5  Running an analysis",
-    "section": "5.7 Fixed Effects",
-    "text": "5.7 Fixed Effects\nThe Fixed Effects section assigns predictors to individual growth parameters.\nFor example, the terms\nsex\ntreatment\nsex:treatment\nassigned to \\(A\\) specify:\n\\[\n\\log(A)\n=\n\\beta_0+\n\\beta_1\\,sex+\n\\beta_2\\,treatment+\n\\beta_3\\,sex\\times treatment.\n\\]\nThe exact internal parameter scale depends on the selected growth parameter.\nMain effects and interaction terms are specified explicitly. An interaction does not replace its component main effects unless that is the intended model.\nThe same fixed-effect specification is applied to each model setup in which the corresponding structural parameter is estimated.",
+    "section": "5.8 Fixed Effects",
+    "text": "5.8 Fixed Effects\nThe Fixed Effects section assigns predictors to individual growth parameters.\nFor example, the terms\nsex\ntreatment\nsex:treatment\nassigned to \\(A\\) specify:\n\\[\n\\log(A)\n=\n\\beta_0+\n\\beta_1\\,sex+\n\\beta_2\\,treatment+\n\\beta_3\\,sex\\times treatment.\n\\]\nThe exact internal parameter scale depends on the selected growth parameter.\nMain effects and interaction terms are specified explicitly. An interaction does not replace its component main effects unless that is the intended model.\nThe same fixed-effect specification is applied to each model setup in which the corresponding structural parameter is estimated.\n\n5.8.1 Fixed-effect curves\nIn Plot, select Fixed-effect curves with Growth curve plot, Comparison plot, or both. The individual plots show one fitted curve per displayed profile. The comparison overlays those curves in one plot.\nFor a categorical interaction, PGM plots each combination of levels observed in the data used to fit that setup. A year:sex interaction yields profiles such as [year = 2005, sex = Male]. The same year and sex are used for every parameter in that curve. For example, A can include the interaction, K can combine the two main effects, and Ti can vary with sex.\nEach categorical factor outside those interactions has one curve per observed level. Predictors outside the displayed profile are held at their fitted reference level for factors or at zero for continuous predictors. Mixed-effects curves use the fixed coefficients. A setup without a categorical fixed effect shows its fitted curve.\nWhen Data points is selected, each individual plot shows the observations matching its displayed levels. Critical points marked on a profile curve are calculated from that curve. The critical-point tables summarize the fitted reference curve.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -313,8 +323,8 @@
     "objectID": "first-analysis.html#random-effects",
     "href": "first-analysis.html#random-effects",
     "title": "5  Running an analysis",
-    "section": "5.8 Random Effects",
-    "text": "5.8 Random Effects\nThe Random Effects section assigns grouping terms to individual growth parameters.\nFor example, the Imperial Shag dataset distributed with PGM contains chick and nest identifiers (Svagelj et al. 2021):\nA: chickID\nallows the asymptotic parameter to vary among chicks.\nDifferent growth parameters may receive different random grouping structures.\nMultiple nested levels are also supported. For example:\nnestID\nchickID\nmay represent chicks nested within nests when the data support that hierarchy.\nA composite term such as\nspecies:replicate\ncreates a grouping factor from the unique combinations of its components.\nRandom-effect interaction terms therefore describe combined grouping units; they are not fixed-effect interactions and are not random slopes for predictor variables.\nWithin each grouping level, PGM currently uses a diagonal covariance structure for multiple random growth parameters.",
+    "section": "5.9 Random Effects",
+    "text": "5.9 Random Effects\nThe Random Effects section assigns grouping terms to individual growth parameters.\nFor example, the Imperial Shag dataset distributed with PGM contains chick and nest identifiers (Svagelj et al. 2021):\nA: chickID\nallows the asymptotic parameter to vary among chicks.\nDifferent growth parameters may receive different random grouping structures.\nMultiple nested levels are also supported. For example:\nnestID\nchickID\nmay represent chicks nested within nests when the data support that hierarchy.\nA composite term such as\nspecies:replicate\ncreates a grouping factor from the unique combinations of its components.\nRandom-effect interaction terms therefore describe combined grouping units; they are not fixed-effect interactions and are not random slopes for predictor variables.\nWithin each grouping level, PGM currently uses a diagonal covariance structure for multiple random growth parameters.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -323,8 +333,8 @@
     "objectID": "first-analysis.html#correlation-groups",
     "href": "first-analysis.html#correlation-groups",
     "title": "5  Running an analysis",
-    "section": "5.9 Correlation Groups",
-    "text": "5.9 Correlation Groups\nCorrelation Groups define the grouping hierarchy for residual autocorrelation.\nFor example:\nnestID\nchickID\ncorresponds to an outer-to-inner hierarchy equivalent to nestID/chickID.\nWhen random effects are also present, PGM reconciles their hierarchy with the selected correlation groups and stops with an informative error if the structures are incompatible.",
+    "section": "5.10 Correlation Groups",
+    "text": "5.10 Correlation Groups\nCorrelation Groups define the grouping hierarchy for residual autocorrelation.\nFor example:\nnestID\nchickID\ncorresponds to an outer-to-inner hierarchy equivalent to nestID/chickID.\nWhen random effects are also present, PGM reconciles their hierarchy with the selected correlation groups and stops with an informative error if the structures are incompatible.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -333,8 +343,18 @@
     "objectID": "first-analysis.html#estimation-pathway",
     "href": "first-analysis.html#estimation-pathway",
     "title": "5  Running an analysis",
-    "section": "5.10 Estimation pathway",
-    "text": "5.10 Estimation pathway\nPGM always starts from a Levenberg–Marquardt nonlinear fit.\nThe final estimator then depends on the requested model:\n\nordinary NLS when no fixed effects, random effects, variance function, or residual correlation are requested;\nGNLS when fixed effects and/or residual variance/correlation structures are requested without random effects;\nNLME when at least one random effect is requested.",
+    "section": "5.11 Estimation pathway",
+    "text": "5.11 Estimation pathway\nPGM always starts from a Levenberg–Marquardt nonlinear fit.\nThe final estimator then depends on the requested model:\n\nordinary NLS when no fixed effects, random effects, variance function, or residual correlation are requested;\nGNLS when fixed effects and/or residual variance/correlation structures are requested without random effects;\nNLME when at least one random effect is requested.",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
+    ]
+  },
+  {
+    "objectID": "first-analysis.html#critical-points",
+    "href": "first-analysis.html#critical-points",
+    "title": "5  Running an analysis",
+    "section": "5.12 Critical points",
+    "text": "5.12 Critical points\nSelect the points to report in Critical Points. Each located point has a row for its time and a row for its fitted response. Points used internally to locate another point appear only when selected. Double groups the results by phase.\nUnder Uncertainty, select Confidence intervals to add approximate 95% limits and the number of simulations that identified each point. Coefficient draws accepts 200 to 2,000 draws per fitted model and defaults to 200. See Critical Points for the calculation and interpretation.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -343,8 +363,8 @@
     "objectID": "first-analysis.html#recommended-workflow",
     "href": "first-analysis.html#recommended-workflow",
     "title": "5  Running an analysis",
-    "section": "5.11 Recommended workflow",
-    "text": "5.11 Recommended workflow\nA defensible analysis commonly follows this sequence:\n\ninspect the observed trajectories;\nselect a biologically plausible Unified growth model;\nassess the basic parameter estimates and convergence;\nadd scientifically justified fixed effects;\nadd random effects when repeated or hierarchical units require them;\ninspect residual spread and consider a variance function;\ninspect serial dependence and consider AR(1) or CAR(1);\nevaluate parameter plausibility and model diagnostics;\ncompare candidate specifications using compatible data and likelihoods;\ninterpret derivative-based descriptors only after accepting the underlying fitted model.",
+    "section": "5.13 Recommended workflow",
+    "text": "5.13 Recommended workflow\nA defensible analysis commonly follows this sequence:\n\ninspect the observed trajectories;\nselect a biologically plausible Unified growth model;\nassess the basic parameter estimates and convergence;\nadd scientifically justified fixed effects;\nadd random effects when repeated or hierarchical units require them;\ninspect residual spread and consider a variance function;\ninspect serial dependence and consider AR(1) or CAR(1);\nevaluate parameter plausibility and model diagnostics;\ncompare candidate specifications using compatible data and likelihoods;\ninterpret derivative-based descriptors only after accepting the underlying fitted model.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -353,8 +373,8 @@
     "objectID": "first-analysis.html#multiple-modeling-setups",
     "href": "first-analysis.html#multiple-modeling-setups",
     "title": "5  Running an analysis",
-    "section": "5.12 Multiple modeling setups",
-    "text": "5.12 Multiple modeling setups\nPGM allows several response-model setups in the same analysis.\nThis can be used to compare:\n\ndifferent Unified growth models;\nresidual variance structures;\nresidual correlation structures;\nfixed versus estimated asymptotes;\ndifferent response variables.\n\nFixed Effects, Random Effects, Correlation Groups, and the selected Ti/W0 parameterization are analysis-level specifications and apply to all compatible setups.\nFormal comparisons require the same response observations and compatible likelihood definitions.\n\n\n\n\nSvagelj, Walter S., Agustina Gómez-Laich, María Rita Pérez, Gustavo M. Somoza, and Flavio Quintana. 2021. “Sex-Specific Environmental Sensitivity on the Postnatal Growth of a Sexually Size-Dimorphic Seabird.” Ibis 163 (3): 1032–44. https://doi.org/10.1111/ibi.12920.",
+    "section": "5.14 Multiple modeling setups",
+    "text": "5.14 Multiple modeling setups\nPGM allows several response-model setups in the same analysis.\nThis can be used to compare:\n\ndifferent Unified growth models;\nresidual variance structures;\nresidual correlation structures;\nfixed versus estimated asymptotes;\ndifferent response variables.\n\nFixed Effects, Random Effects, Correlation Groups, and the selected Ti/W0 parameterization are analysis-level specifications and apply to all compatible setups.\nFormal comparisons require the same response observations and compatible likelihood definitions.\n\n\n\n\nSvagelj, Walter S., Agustina Gómez-Laich, María Rita Pérez, Gustavo M. Somoza, and Flavio Quintana. 2021. “Sex-Specific Environmental Sensitivity on the Postnatal Growth of a Sexually Size-Dimorphic Seabird.” Ibis 163 (3): 1032–44. https://doi.org/10.1111/ibi.12920.",
     "crumbs": [
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Running an analysis</span>"
     ]
@@ -525,11 +545,22 @@
     ]
   },
   {
+    "objectID": "methods/growth-models.html#double-sigmoid",
+    "href": "methods/growth-models.html#double-sigmoid",
+    "title": "7  Growth Models",
+    "section": "7.6 Double sigmoid",
+    "text": "7.6 Double sigmoid\nThe Double option fits the sum of two components from the selected Unified family,\n\\[W(t)=A_1R_1(t)+A_2R_2(t).\\]\nPGM estimates both components jointly from the observations used in the fit. The summed curve describes the full time interval, with each component contributing according to its own growth function. The model has no estimated breakpoint at which one phase ends and the next begins.\nThe two positive amplitudes are the contributions of the first and second phases. The final asymptote is \\(A_1+A_2\\). Each component has its own growth rate, and Richards also estimates a separate shape parameter for each component. For shapes with a finite start (\\(d&lt;1\\)), a component contributes zero before its start.\nThe component inflection times establish the phase order through \\(T_{i,2}=T_{i,1}+\\Delta T_i\\), where \\(\\Delta T_i&gt;0\\). The Ti form reports both times, and a term assigned to Ti2 acts on the positive interval. The W0 form estimates \\(W_0=W(0)\\) for the total curve and deltaTi, the interval between the component inflections. The shared time shift is found numerically so the fitted curve attains \\(W_0\\) at zero. Effects assigned to W0 are estimated on the logit scale for its share of the final asymptote. A value of exactly zero on an initial plateau does not identify the time shift.\nThe component inflection times may differ from the inflection points reported for the summed trajectory. When the components overlap, the summed trajectory can have a single growth-rate peak even when both component inflection times lie within the observed interval. The search regions on the fitted curve are described in Critical Points.",
+    "crumbs": [
+      "Methods",
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>Growth Models</span>"
+    ]
+  },
+  {
     "objectID": "methods/growth-models.html#fixed-asymptote",
     "href": "methods/growth-models.html#fixed-asymptote",
     "title": "7  Growth Models",
-    "section": "7.6 Fixed asymptote",
-    "text": "7.6 Fixed asymptote\nThe asymptote may optionally be supplied as a fixed positive value.\nWhen \\(A\\) is fixed, it is removed from the estimated parameter vector.\nThis can be useful when:\n\nthe asymptote is externally known;\nbiological constraints justify a predetermined value;\nlate-stage data are incomplete and unrestricted asymptote estimation is not desired.\n\nFixing the asymptote changes the statistical model and should therefore be scientifically justified.",
+    "section": "7.7 Fixed asymptote",
+    "text": "7.7 Fixed asymptote\nThe asymptote may optionally be supplied as a fixed positive value.\nWhen \\(A\\) is fixed, it is removed from the estimated parameter vector.\nFor Double, the supplied value fixes \\(A_1+A_2\\). The model estimates the share assigned to \\(A_1\\) and derives \\(A_2\\) from the remainder. A term assigned to A1 then acts on the logit of that share. Terms assigned to A2 are used only in setups with a free final asymptote. Terms assigned to a shape parameter are used only for Richards.\nThis can be useful when:\n\nthe asymptote is externally known;\nbiological constraints justify a predetermined value;\nlate-stage data are incomplete and unrestricted asymptote estimation is not desired.\n\nFixing the asymptote changes the statistical model and should therefore be scientifically justified.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Growth Models</span>"
@@ -539,8 +570,8 @@
     "objectID": "methods/growth-models.html#parameter-transformations",
     "href": "methods/growth-models.html#parameter-transformations",
     "title": "7  Growth Models",
-    "section": "7.7 Parameter transformations",
-    "text": "7.7 Parameter transformations\nFor estimated parameters, PGM uses:\n\\[\nA=\\exp(\\alpha),\n\\]\n\\[\nK=\\exp(\\kappa),\n\\]\nand, for Richards,\n\\[\nd=\\exp(\\lambda).\n\\]\nUnder the W0 parameterization,\n\\[\n\\eta_0=\n\\operatorname{logit}\\left(\\frac{W_0}{A}\\right).\n\\]\nThese transformations enforce the required parameter domains while allowing unconstrained numerical optimization on the transformed scales.",
+    "section": "7.8 Parameter transformations",
+    "text": "7.8 Parameter transformations\nFor estimated parameters, PGM uses:\n\\[\nA=\\exp(\\alpha),\n\\]\n\\[\nK=\\exp(\\kappa),\n\\]\nand, for Richards,\n\\[\nd=\\exp(\\lambda).\n\\]\nUnder the W0 parameterization,\n\\[\n\\eta_0=\n\\operatorname{logit}\\left(\\frac{W_0}{A}\\right).\n\\]\nThese transformations enforce the required parameter domains while allowing unconstrained numerical optimization on the transformed scales.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Growth Models</span>"
@@ -550,8 +581,8 @@
     "objectID": "methods/growth-models.html#starting-values",
     "href": "methods/growth-models.html#starting-values",
     "title": "7  Growth Models",
-    "section": "7.8 Starting values",
-    "text": "7.8 Starting values\nStarting values are generated automatically from the observed trajectory.\nPGM uses a smooth spline to obtain an initial approximation to the growth rate.\nThe initial asymptote is based on a value above the observed maximum unless a fixed asymptote is supplied. The initial location and growth-rate parameters are then derived from the smoothed trajectory and the selected Unified model.\nStarting values are computational aids and should not be interpreted as model estimates.\n\n\n\n\nTjørve, Even, and Kathleen M. C. Tjørve. 2010. “A Unified Approach to the Richards-Model Family for Use in Growth Analyses: Why We Need Only Two Model Forms.” Journal of Theoretical Biology 267 (3): 417–25. https://doi.org/10.1016/j.jtbi.2010.09.008.\n\n\nTjørve, Kathleen M. C., and Even Tjørve. 2017. “A Proposed Family of Unified Models for Sigmoidal Growth.” Ecological Modelling 359: 117–27. https://doi.org/10.1016/j.ecolmodel.2017.05.008.",
+    "section": "7.9 Starting values",
+    "text": "7.9 Starting values\nStarting values are generated automatically from the observed trajectory.\nPGM uses a smooth spline to obtain an initial approximation to the growth rate.\nThe initial asymptote is based on a value above the observed maximum unless a fixed asymptote is supplied. The initial location and growth-rate parameters are then derived from the smoothed trajectory and the selected Unified model.\nFor Double, PGM uses the two highest positive peaks of the smoothed growth rate as initial component inflection times when available. The smoothed response at the intervening minimum helps divide the initial asymptote between the phases. With fewer than two peaks, the initial times are placed approximately one-third and two-thirds through the observed interval.\nStarting values are computational aids and should not be interpreted as model estimates.\n\n\n\n\nTjørve, Even, and Kathleen M. C. Tjørve. 2010. “A Unified Approach to the Richards-Model Family for Use in Growth Analyses: Why We Need Only Two Model Forms.” Journal of Theoretical Biology 267 (3): 417–25. https://doi.org/10.1016/j.jtbi.2010.09.008.\n\n\nTjørve, Kathleen M. C., and Even Tjørve. 2017. “A Proposed Family of Unified Models for Sigmoidal Growth.” Ecological Modelling 359: 117–27. https://doi.org/10.1016/j.ecolmodel.2017.05.008.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Growth Models</span>"
@@ -947,7 +978,7 @@
     "href": "methods/critical-points.html#ontogenetic-growth-force",
     "title": "12  Critical Points",
     "section": "12.4 Ontogenetic growth force",
-    "text": "12.4 Ontogenetic growth force\nThe ontogenetic growth force is defined as in Garcia-Neto et al. (2020):\n\\[W'(t)W''(t).\\]\nPGM may report:\n\n\\(F1\\): maximum OGF before the inflection point;\n\\(F2\\): the inflection-point location represented in the OGF sequence;\n\nBecause \\(W'(t)\\) is nonnegative for an increasing growth trajectory, the sign of OGF generally follows the sign of \\(W''(t)\\).\nOGF-based points consider the magnitude of growth rate in the transition points from acceleration.",
+    "text": "12.4 Ontogenetic growth force\nThe ontogenetic growth force is defined as in Garcia-Neto et al. (2020):\n\\[W'(t)W''(t).\\]\nPGM may report:\n\n\\(F1\\): maximum OGF before the inflection point;\n\\(F2\\): minimum OGF after the inflection point.\n\nBecause \\(W'(t)\\) is nonnegative for an increasing growth trajectory, the sign of OGF generally follows the sign of \\(W''(t)\\).\nOGF-based points consider the magnitude of growth rate in the transition points from acceleration.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Critical Points</span>"
@@ -969,7 +1000,18 @@
     "href": "methods/critical-points.html#late-growth-descriptors",
     "title": "12  Critical Points",
     "section": "12.6 Late-growth descriptors",
-    "text": "12.6 Late-growth descriptors\nAvailable late-stage descriptors may include:\n\n\\(F3\\): an OGF-derived late point;\n\\(PDA\\): Point of Asymptotic Deceleration (Mischan et al. 2011).\n\nThese are identified after \\(P2\\) using derivative-based rules.\nThey indicate geometric transitions toward the late portion of the fitted trajectory. From that point, growth acceleration decreases very slowly, as it asymptotically approach zero (Mischan et al. 2011).",
+    "text": "12.6 Late-growth descriptors\nAvailable late-stage descriptors may include:\n\n\\(F3\\): an OGF-derived late point;\n\\(PDA\\): Point of Asymptotic Deceleration (Mischan et al. 2011).\n\nThese are identified after \\(P2\\) using derivative-based rules.\nThey indicate geometric transitions toward the late portion of the fitted trajectory. From that point, growth acceleration decreases very slowly, as it asymptotically approach zero (Mischan et al. 2011).\nPGM uses \\(P1\\) and \\(P2\\) as search bounds for dependent points and displays each acceleration extremum only when it is selected.",
+    "crumbs": [
+      "Methods",
+      "<span class='chapter-number'>12</span>  <span class='chapter-title'>Critical Points</span>"
+    ]
+  },
+  {
+    "objectID": "methods/critical-points.html#double-sigmoid",
+    "href": "methods/critical-points.html#double-sigmoid",
+    "title": "12  Critical Points",
+    "section": "12.7 Double sigmoid",
+    "text": "12.7 Double sigmoid\nPGM locates the growth-rate peaks I and I′ from positive-to-negative crossings of \\(W''(t)\\) on the total fitted curve. When two peaks and exactly one intervening minimum of \\(W'(t)\\) are resolved, that minimum defines the boundary. At the boundary, \\(W''(t)\\) changes from negative to positive.\nThe first phase search runs from the start of the evaluated time interval to the minimum. The second runs from the minimum to the end of the interval. Both fitted components can contribute on either side of this boundary. The point separates the searches for critical points along the summed trajectory.\nThe controls for inflection, acceleration extrema, and OGF extrema apply to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (′) for the second phase. The tables list the points that were located, and the Second Phase table appears when at least one requested second-phase point is available.\nIf the fitted curve has a single growth-rate peak and only one component inflection lies in the evaluated interval, PGM assigns the peak to that phase. If the peak cannot be assigned to one phase, PGM reports the requested inflection under Total Curve and marks it I in the plot. A note identifies the affected setup when the same table also contains first-phase results from other setups.\nThe onset points F0, PAA and the tangent use the first phase, with the tangent anchored at its growth-rate maximum. The threshold uses the whole trajectory. F3′ and PDA′ describe the approach to the final asymptote after P2′. All reported coordinates and AUCs use the summed curve.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Critical Points</span>"
@@ -979,8 +1021,8 @@
     "objectID": "methods/critical-points.html#integral-descriptors",
     "href": "methods/critical-points.html#integral-descriptors",
     "title": "12  Critical Points",
-    "section": "12.7 Integral descriptors",
-    "text": "12.7 Integral descriptors\nPGM may calculate the area under the curve (AUC) for the fitted growth function and its first derivative.\nIt may be useful to summarize growth “intensity” in a single metric across different trajectories (treatments, lineages, or other factors). Comparisons require the same time unit, response unit, interval, and fitted-variable definition.\nThe area under the fitted growth curve:\n\\[\\int_{t_L}^{t_U} W(t),dt.\\]\nIt may also calculate the integrated squared growth rate:\n\\[\\int_{t_L}^{t_U}\n\\left[W'(t)\\right]^2dt,\\]\nand the response-weighted integrated squared growth rate (Garcia-Neto et al. 2020):\n\\[\\int_{t_L}^{t_U}\nW(t)\\left[W'(t)\\right]^2dt.\\]\nIf a custom integration interval is not provided, the AUC will be calculated for the complete time vector provided.",
+    "section": "12.8 Integral descriptors",
+    "text": "12.8 Integral descriptors\nPGM may calculate the area under the curve (AUC) for the fitted growth function and its first derivative.\nIt may be useful to summarize growth “intensity” in a single metric across different trajectories (treatments, lineages, or other factors). Comparisons require the same time unit, response unit, interval, and fitted-variable definition.\nThe area under the fitted growth curve:\n\\[\\int_{t_L}^{t_U} W(t),dt.\\]\nIt may also calculate the integrated squared growth rate:\n\\[\\int_{t_L}^{t_U}\n\\left[W'(t)\\right]^2dt,\\]\nand the response-weighted integrated squared growth rate (Garcia-Neto et al. 2020):\n\\[\\int_{t_L}^{t_U}\nW(t)\\left[W'(t)\\right]^2dt.\\]\nIf a custom integration interval is not provided, the AUC will be calculated for the complete time vector provided.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Critical Points</span>"
@@ -990,8 +1032,8 @@
     "objectID": "methods/critical-points.html#numerical-evaluation",
     "href": "methods/critical-points.html#numerical-evaluation",
     "title": "12  Critical Points",
-    "section": "12.8 Numerical evaluation",
-    "text": "12.8 Numerical evaluation\nCritical points are located on a dense time grid spanning the fitted interval.\nConsequently, their reported precision is affected by the numerical grid resolution and should not be interpreted as exact analytic precision.",
+    "section": "12.9 Numerical evaluation",
+    "text": "12.9 Numerical evaluation\nCritical points are located on a dense time grid spanning the fitted interval. For Double, the grid brackets sign crossings and interior extrema for numerical refinement. Where a component has a finite start, zero crossings are searched on each side of that start separately.\nConsequently, their reported precision is affected by the numerical grid resolution and should not be interpreted as exact analytic precision.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Critical Points</span>"
@@ -1001,8 +1043,8 @@
     "objectID": "methods/critical-points.html#uncertainty",
     "href": "methods/critical-points.html#uncertainty",
     "title": "12  Critical Points",
-    "section": "12.9 Uncertainty",
-    "text": "12.9 Uncertainty\nThe current critical-point and integral tables provide point estimates.\nConfidence intervals for derived times and integral descriptors are not automatically implied by confidence intervals for the model parameters.\nBootstrap, simulation, or delta-method procedures would be required to quantify their uncertainty separately.\n\n\n\n\nGarcia-Neto, M., E. Kebreab, and M. J. A. Faria-Junior. 2020. PPFM: Practical Program for Forces Modeling. Software spreadsheet. https://sites.google.com/view/ppfm-spreadsheet/.\n\n\nGregorczyk, Andrzej. 1991. “The Logistic Function—Its Application to the Description and Prognosis of Plant Growth.” Acta Societatis Botanicorum Poloniae 60 (1–2): 67–76. https://doi.org/10.5586/asbp.1991.004.\n\n\nKorkmaz, Mehmet, Volkan Oda, and Elif Ozkurt Basustaoglu. 2018. “A Study over Determination of Asymptotic Deceleration and Absolute Acceleration Points in Logistic Growth Model.” Turkish Journal of Mathematics and Computer Science 10: 33–37. https://dergipark.org.tr/en/pub/tjmcs/article/448246.\n\n\nMischan, M. M., S. Z. Pinho, and L. R. Carvalho. 2011. “Determination of a Point Sufficiently Close to the Asymptote in Nonlinear Growth Functions.” Scientia Agricola 68 (1): 109–14. https://doi.org/10.1590/S0103-90162011000100016.",
+    "section": "12.10 Uncertainty",
+    "text": "12.10 Uncertainty\nThe critical-point tables list each point in two rows, one for its time and one for its fitted response. Select Confidence intervals under Critical Points → Uncertainty to add approximate 95% limits and the number of simulations that identified the point. The tables use the fitted reference profile, with factors at their reference levels and continuous predictors at zero. In a mixed-effects model, individual random effects are set to zero.\nThe application to growth curves follows Lúcio et al. (2021) in recalculating the critical points for each coefficient vector. Their study obtained those vectors by bootstrap refitting.\nCoefficient draws sets the number of coefficient vectors per model to an integer from 200 to 2,000 (default 200). More draws reduce Monte Carlo variability in the limits and take longer to compute. PGM draws the vectors from a multivariate normal distribution centered at the fitted estimates on the estimation scale (Greifer et al. 2024). The fitted covariance preserves dependence between estimates. Each draw is transformed to the natural growth parameters, and its critical point is evaluated at \\(t_c\\) with response \\(W(t_c)\\). The 2.5th and 97.5th percentiles give the pointwise limits for each coordinate. In Single, the numerical search refines the locations selected on the grid when this option is enabled.\nIn Double, the growth-rate peaks and their search regions are recalculated for each draw. The inflection for the total curve has its own identity, as do the two phase inflections. The tables report how many draws identified each point. Limits from incomplete identification are conditional on finding both coordinates, and PGM displays a dash for limits below 95% identification or otherwise unavailable. This cutoff flags unstable points. The intervals rely on the normal approximation for the fitted coefficients.\nIn R, the critical-point result tables use the same row layout. Code that reads asDF can select rows by Point and Axis and read the coordinates from Estimate. A dash for an unavailable limit or parameter p-value can cause its column to be returned as character data.\n\n\n\n\nGarcia-Neto, M., E. Kebreab, and M. J. A. Faria-Junior. 2020. PPFM: Practical Program for Forces Modeling. Software spreadsheet. https://sites.google.com/view/ppfm-spreadsheet/.\n\n\nGregorczyk, Andrzej. 1991. “The Logistic Function—Its Application to the Description and Prognosis of Plant Growth.” Acta Societatis Botanicorum Poloniae 60 (1–2): 67–76. https://doi.org/10.5586/asbp.1991.004.\n\n\nGreifer, Noah, Steven Worthington, Stefano Iacus, and Gary King. 2024. “clarify: Simulation-Based Inference for Regression Models.” The R Journal 16 (2): 154–74. https://doi.org/10.32614/RJ-2024-015.\n\n\nKorkmaz, Mehmet, Volkan Oda, and Elif Ozkurt Basustaoglu. 2018. “A Study over Determination of Asymptotic Deceleration and Absolute Acceleration Points in Logistic Growth Model.” Turkish Journal of Mathematics and Computer Science 10: 33–37. https://dergipark.org.tr/en/pub/tjmcs/article/448246.\n\n\nLúcio, Alessandro Dal’Col, Maria I. Diel, Francieli L. Tartaglia, et al. 2021. “Production Cycle and Characterization of Italian Zucchini Genotypes by the Logistic Model.” Horticultura Brasileira 39 (3): 264–71. https://doi.org/10.1590/s0102-0536-20210304.\n\n\nMischan, M. M., S. Z. Pinho, and L. R. Carvalho. 2011. “Determination of a Point Sufficiently Close to the Asymptote in Nonlinear Growth Functions.” Scientia Agricola 68 (1): 109–14. https://doi.org/10.1590/S0103-90162011000100016.",
     "crumbs": [
       "Methods",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Critical Points</span>"
@@ -1358,7 +1400,7 @@
     "href": "academic-reporting.html#derived-growth-descriptors",
     "title": "17  Academic Reporting",
     "section": "17.7 Derived growth descriptors",
-    "text": "17.7 Derived growth descriptors\nWhen reporting derivative-based descriptors:\n\nDerived growth values and times were calculated from the fitted growth function and its derivatives, presented as point estimates. These quantities were treated as model-based geometric descriptors.",
+    "text": "17.7 Derived growth descriptors\nWhen reporting derivative-based descriptors:\n\nDerived growth values and times were calculated from the fitted growth function and its derivatives, presented as point estimates. These quantities were treated as model-based geometric descriptors.\n\nWhen reporting confidence intervals for critical points, identify the reference profile, the number of coefficient draws, and the identification proportion for any point with incomplete identification. See Critical Points for the simulation procedure and the rule for reporting limits.\n\nApproximate pointwise 95% confidence intervals for the time and fitted response at each critical point were calculated from [number] coefficient vectors drawn from the joint normal approximation to the fitted coefficients. The critical points were evaluated for the fitted reference profile.",
     "crumbs": [
       "<span class='chapter-number'>17</span>  <span class='chapter-title'>Academic Reporting</span>"
     ]
@@ -1388,7 +1430,7 @@
     "href": "references.html",
     "title": "References",
     "section": "",
-    "text": "Aggrey, Samuel E. 2002. “Comparison of Three Nonlinear and Spline\nRegression Models for Describing Chicken Growth Curves.”\nPoultry Science 81 (12): 1782–88. https://doi.org/10.1093/ps/81.12.1782.\n\n\nElzhov, Timur V., Katharine M. Mullen, Andrej-Nikolai Spiess, and Ben\nBolker. 2023. minpack.lm: R Interface to\nthe Levenberg-Marquardt Nonlinear Least-Squares Algorithm Found in\nMINPACK, Plus Support for Bounds. https://doi.org/10.32614/CRAN.package.minpack.lm.\n\n\nGarcia-Neto, M., E. Kebreab, and M. J. A. Faria-Junior. 2020.\nPPFM: Practical Program for Forces Modeling.\nSoftware spreadsheet. https://sites.google.com/view/ppfm-spreadsheet/.\n\n\nGerhard, Daniel, and Elena Moltchanova. 2022. “A Richards Growth\nModel to Predict Fruit Weight.” Australian & New Zealand\nJournal of Statistics 64 (4): 413–21. https://doi.org/10.1111/anzs.12380.\n\n\nGregorczyk, Andrzej. 1991. “The Logistic Function—Its Application\nto the Description and Prognosis of Plant Growth.” Acta\nSocietatis Botanicorum Poloniae 60 (1–2): 67–76. https://doi.org/10.5586/asbp.1991.004.\n\n\nGregorczyk, Andrzej. 1998. “Richards Plant Growth Model.”\nJournal of Agronomy and Crop Science 181 (4): 243–47. https://doi.org/10.1111/j.1439-037X.1998.tb00424.x.\n\n\nKorkmaz, Mehmet, Volkan Oda, and Elif Ozkurt Basustaoglu. 2018. “A\nStudy over Determination of Asymptotic Deceleration and Absolute\nAcceleration Points in Logistic Growth Model.” Turkish\nJournal of Mathematics and Computer Science 10: 33–37. https://dergipark.org.tr/en/pub/tjmcs/article/448246.\n\n\nMischan, M. M., S. Z. Pinho, and L. R. Carvalho. 2011.\n“Determination of a Point Sufficiently Close to the Asymptote in\nNonlinear Growth Functions.” Scientia Agricola 68 (1):\n109–14. https://doi.org/10.1590/S0103-90162011000100016.\n\n\nPeng, Qiang, Long Chen, Karl J. Niklas, Weihao Yao, Meng Lian, and\nPeijian Shi. 2023. “Comparison of Three Sigmoidal Functions\nDescribing the Leaf Growth of Camptotheca Acuminata Decne.”\nEcological Modelling 486: 110531. https://doi.org/10.1016/j.ecolmodel.2023.110531.\n\n\nPinheiro, José, Douglas Bates, and R Core Team. 2026. nlme: Linear and Nonlinear Mixed Effects\nModels. https://doi.org/10.32614/CRAN.package.nlme.\n\n\nR Core Team. 2026. R: A Language and Environment for\nStatistical Computing. R Foundation for Statistical Computing. https://doi.org/10.32614/R.manuals.\n\n\nSvagelj, Walter S., Agustina Gómez-Laich, María Rita Pérez, Gustavo M.\nSomoza, and Flavio Quintana. 2021. “Sex-Specific Environmental\nSensitivity on the Postnatal Growth of a Sexually Size-Dimorphic\nSeabird.” Ibis 163 (3): 1032–44. https://doi.org/10.1111/ibi.12920.\n\n\nSvagelj, Walter S., Agustina Gómez-Laich, and Flavio Quintana. 2019.\n“Richards’s Equation and Nonlinear Mixed Models Applied to Avian\nGrowth: Why Use Them?” Journal of Avian Biology 50:\ne01864. https://doi.org/10.1111/jav.01864.\n\n\nThe jamovi project. 2026. Jamovi. https://www.jamovi.org/.\n\n\nTjørve, Even, and Kathleen M. C. Tjørve. 2010. “A Unified Approach\nto the Richards-Model Family for Use in Growth Analyses:\nWhy We Need Only Two Model Forms.” Journal of Theoretical\nBiology 267 (3): 417–25. https://doi.org/10.1016/j.jtbi.2010.09.008.\n\n\nTjørve, Kathleen M. C., and Even Tjørve. 2017. “A Proposed Family\nof Unified Models for Sigmoidal Growth.” Ecological\nModelling 359: 117–27. https://doi.org/10.1016/j.ecolmodel.2017.05.008.",
+    "text": "Aggrey, Samuel E. 2002. “Comparison of Three Nonlinear and Spline\nRegression Models for Describing Chicken Growth Curves.”\nPoultry Science 81 (12): 1782–88. https://doi.org/10.1093/ps/81.12.1782.\n\n\nElzhov, Timur V., Katharine M. Mullen, Andrej-Nikolai Spiess, and Ben\nBolker. 2023. minpack.lm: R Interface to\nthe Levenberg-Marquardt Nonlinear Least-Squares Algorithm Found in\nMINPACK, Plus Support for Bounds. https://doi.org/10.32614/CRAN.package.minpack.lm.\n\n\nGarcia-Neto, M., E. Kebreab, and M. J. A. Faria-Junior. 2020.\nPPFM: Practical Program for Forces Modeling.\nSoftware spreadsheet. https://sites.google.com/view/ppfm-spreadsheet/.\n\n\nGerhard, Daniel, and Elena Moltchanova. 2022. “A Richards Growth\nModel to Predict Fruit Weight.” Australian & New Zealand\nJournal of Statistics 64 (4): 413–21. https://doi.org/10.1111/anzs.12380.\n\n\nGregorczyk, Andrzej. 1991. “The Logistic Function—Its Application\nto the Description and Prognosis of Plant Growth.” Acta\nSocietatis Botanicorum Poloniae 60 (1–2): 67–76. https://doi.org/10.5586/asbp.1991.004.\n\n\nGregorczyk, Andrzej. 1998. “Richards Plant Growth Model.”\nJournal of Agronomy and Crop Science 181 (4): 243–47. https://doi.org/10.1111/j.1439-037X.1998.tb00424.x.\n\n\nGreifer, Noah, Steven Worthington, Stefano Iacus, and Gary King. 2024.\n“clarify: Simulation-Based Inference\nfor Regression Models.” The R Journal 16 (2): 154–74. https://doi.org/10.32614/RJ-2024-015.\n\n\nKorkmaz, Mehmet, Volkan Oda, and Elif Ozkurt Basustaoglu. 2018. “A\nStudy over Determination of Asymptotic Deceleration and Absolute\nAcceleration Points in Logistic Growth Model.” Turkish\nJournal of Mathematics and Computer Science 10: 33–37. https://dergipark.org.tr/en/pub/tjmcs/article/448246.\n\n\nLúcio, Alessandro Dal’Col, Maria I. Diel, Francieli L. Tartaglia, et al.\n2021. “Production Cycle and Characterization of Italian Zucchini\nGenotypes by the Logistic Model.” Horticultura\nBrasileira 39 (3): 264–71. https://doi.org/10.1590/s0102-0536-20210304.\n\n\nMischan, M. M., S. Z. Pinho, and L. R. Carvalho. 2011.\n“Determination of a Point Sufficiently Close to the Asymptote in\nNonlinear Growth Functions.” Scientia Agricola 68 (1):\n109–14. https://doi.org/10.1590/S0103-90162011000100016.\n\n\nPeng, Qiang, Long Chen, Karl J. Niklas, Weihao Yao, Meng Lian, and\nPeijian Shi. 2023. “Comparison of Three Sigmoidal Functions\nDescribing the Leaf Growth of Camptotheca Acuminata Decne.”\nEcological Modelling 486: 110531. https://doi.org/10.1016/j.ecolmodel.2023.110531.\n\n\nPinheiro, José, Douglas Bates, and R Core Team. 2026. nlme: Linear and Nonlinear Mixed Effects\nModels. https://doi.org/10.32614/CRAN.package.nlme.\n\n\nR Core Team. 2026. R: A Language and Environment for\nStatistical Computing. R Foundation for Statistical Computing. https://doi.org/10.32614/R.manuals.\n\n\nSvagelj, Walter S., Agustina Gómez-Laich, María Rita Pérez, Gustavo M.\nSomoza, and Flavio Quintana. 2021. “Sex-Specific Environmental\nSensitivity on the Postnatal Growth of a Sexually Size-Dimorphic\nSeabird.” Ibis 163 (3): 1032–44. https://doi.org/10.1111/ibi.12920.\n\n\nSvagelj, Walter S., Agustina Gómez-Laich, and Flavio Quintana. 2019.\n“Richards’s Equation and Nonlinear Mixed Models Applied to Avian\nGrowth: Why Use Them?” Journal of Avian Biology 50:\ne01864. https://doi.org/10.1111/jav.01864.\n\n\nThe jamovi project. 2026. Jamovi. https://www.jamovi.org/.\n\n\nTjørve, Even, and Kathleen M. C. Tjørve. 2010. “A Unified Approach\nto the Richards-Model Family for Use in Growth Analyses:\nWhy We Need Only Two Model Forms.” Journal of Theoretical\nBiology 267 (3): 417–25. https://doi.org/10.1016/j.jtbi.2010.09.008.\n\n\nTjørve, Kathleen M. C., and Even Tjørve. 2017. “A Proposed Family\nof Unified Models for Sigmoidal Growth.” Ecological\nModelling 359: 117–27. https://doi.org/10.1016/j.ecolmodel.2017.05.008.",
     "crumbs": [
       "References"
     ]

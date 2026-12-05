@@ -485,9 +485,10 @@ window.Quarto = {
   <li><a href="#ogf-derived-onset" id="toc-ogf-derived-onset" class="nav-link" data-scroll-target="#ogf-derived-onset"><span class="header-section-number">12.5.4</span> OGF-derived onset</a></li>
   </ul></li>
   <li><a href="#late-growth-descriptors" id="toc-late-growth-descriptors" class="nav-link" data-scroll-target="#late-growth-descriptors"><span class="header-section-number">12.6</span> Late-growth descriptors</a></li>
-  <li><a href="#integral-descriptors" id="toc-integral-descriptors" class="nav-link" data-scroll-target="#integral-descriptors"><span class="header-section-number">12.7</span> Integral descriptors</a></li>
-  <li><a href="#numerical-evaluation" id="toc-numerical-evaluation" class="nav-link" data-scroll-target="#numerical-evaluation"><span class="header-section-number">12.8</span> Numerical evaluation</a></li>
-  <li><a href="#uncertainty" id="toc-uncertainty" class="nav-link" data-scroll-target="#uncertainty"><span class="header-section-number">12.9</span> Uncertainty</a></li>
+  <li><a href="#double-sigmoid" id="toc-double-sigmoid" class="nav-link" data-scroll-target="#double-sigmoid"><span class="header-section-number">12.7</span> Double sigmoid</a></li>
+  <li><a href="#integral-descriptors" id="toc-integral-descriptors" class="nav-link" data-scroll-target="#integral-descriptors"><span class="header-section-number">12.8</span> Integral descriptors</a></li>
+  <li><a href="#numerical-evaluation" id="toc-numerical-evaluation" class="nav-link" data-scroll-target="#numerical-evaluation"><span class="header-section-number">12.9</span> Numerical evaluation</a></li>
+  <li><a href="#uncertainty" id="toc-uncertainty" class="nav-link" data-scroll-target="#uncertainty"><span class="header-section-number">12.10</span> Uncertainty</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/apessina/jamovi-PGM/edit/main/methods/critical-points.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/apessina/jamovi-PGM/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -549,7 +550,7 @@ window.Quarto = {
 <p>PGM may report:</p>
 <ul>
 <li><span class="math inline">\(F1\)</span>: maximum OGF before the inflection point;</li>
-<li><span class="math inline">\(F2\)</span>: the inflection-point location represented in the OGF sequence;</li>
+<li><span class="math inline">\(F2\)</span>: minimum OGF after the inflection point.</li>
 </ul>
 <p>Because <span class="math inline">\(W'(t)\)</span> is nonnegative for an increasing growth trajectory, the sign of OGF generally follows the sign of <span class="math inline">\(W''(t)\)</span>.</p>
 <p>OGF-based points consider the magnitude of growth rate in the transition points from acceleration.</p>
@@ -593,9 +594,18 @@ window.Quarto = {
 </ul>
 <p>These are identified after <span class="math inline">\(P2\)</span> using derivative-based rules.</p>
 <p>They indicate geometric transitions toward the late portion of the fitted trajectory. From that point, growth acceleration decreases very slowly, as it asymptotically approach zero <span class="citation" data-cites="mischan2011">(<a href="../references.html#ref-mischan2011" role="doc-biblioref">Mischan et al. 2011</a>)</span>.</p>
+<p>PGM uses <span class="math inline">\(P1\)</span> and <span class="math inline">\(P2\)</span> as search bounds for dependent points and displays each acceleration extremum only when it is selected.</p>
 </section>
-<section id="integral-descriptors" class="level2" data-number="12.7">
-<h2 data-number="12.7" class="anchored" data-anchor-id="integral-descriptors"><span class="header-section-number">12.7</span> Integral descriptors</h2>
+<section id="double-sigmoid" class="level2" data-number="12.7">
+<h2 data-number="12.7" class="anchored" data-anchor-id="double-sigmoid"><span class="header-section-number">12.7</span> Double sigmoid</h2>
+<p>PGM locates the growth-rate peaks <code>I</code> and <code>I′</code> from positive-to-negative crossings of <span class="math inline">\(W''(t)\)</span> on the total fitted curve. When two peaks and exactly one intervening minimum of <span class="math inline">\(W'(t)\)</span> are resolved, that minimum defines the boundary. At the boundary, <span class="math inline">\(W''(t)\)</span> changes from negative to positive.</p>
+<p>The first phase search runs from the start of the evaluated time interval to the minimum. The second runs from the minimum to the end of the interval. Both fitted components can contribute on either side of this boundary. The point separates the searches for critical points along the summed trajectory.</p>
+<p>The controls for inflection, acceleration extrema, and OGF extrema apply to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (<code>′</code>) for the second phase. The tables list the points that were located, and the Second Phase table appears when at least one requested second-phase point is available.</p>
+<p>If the fitted curve has a single growth-rate peak and only one component inflection lies in the evaluated interval, PGM assigns the peak to that phase. If the peak cannot be assigned to one phase, PGM reports the requested inflection under Total Curve and marks it <code>I</code> in the plot. A note identifies the affected setup when the same table also contains first-phase results from other setups.</p>
+<p>The onset points <code>F0</code>, <code>PAA</code> and the tangent use the first phase, with the tangent anchored at its growth-rate maximum. The threshold uses the whole trajectory. <code>F3′</code> and <code>PDA′</code> describe the approach to the final asymptote after <code>P2′</code>. All reported coordinates and AUCs use the summed curve.</p>
+</section>
+<section id="integral-descriptors" class="level2" data-number="12.8">
+<h2 data-number="12.8" class="anchored" data-anchor-id="integral-descriptors"><span class="header-section-number">12.8</span> Integral descriptors</h2>
 <p>PGM may calculate the area under the curve (AUC) for the fitted growth function and its first derivative.</p>
 <p>It may be useful to summarize growth “intensity” in a single metric across different trajectories (treatments, lineages, or other factors). Comparisons require the same time unit, response unit, interval, and fitted-variable definition.</p>
 <p>The area under the fitted growth curve:</p>
@@ -608,16 +618,18 @@ window.Quarto = {
 W(t)\left[W'(t)\right]^2dt.\]</span></p>
 <p>If a custom integration interval is not provided, the AUC will be calculated for the complete time vector provided.</p>
 </section>
-<section id="numerical-evaluation" class="level2" data-number="12.8">
-<h2 data-number="12.8" class="anchored" data-anchor-id="numerical-evaluation"><span class="header-section-number">12.8</span> Numerical evaluation</h2>
-<p>Critical points are located on a dense time grid spanning the fitted interval.</p>
+<section id="numerical-evaluation" class="level2" data-number="12.9">
+<h2 data-number="12.9" class="anchored" data-anchor-id="numerical-evaluation"><span class="header-section-number">12.9</span> Numerical evaluation</h2>
+<p>Critical points are located on a dense time grid spanning the fitted interval. For Double, the grid brackets sign crossings and interior extrema for numerical refinement. Where a component has a finite start, zero crossings are searched on each side of that start separately.</p>
 <p>Consequently, their reported precision is affected by the numerical grid resolution and should not be interpreted as exact analytic precision.</p>
 </section>
-<section id="uncertainty" class="level2" data-number="12.9">
-<h2 data-number="12.9" class="anchored" data-anchor-id="uncertainty"><span class="header-section-number">12.9</span> Uncertainty</h2>
-<p>The current critical-point and integral tables provide point estimates.</p>
-<p>Confidence intervals for derived times and integral descriptors are not automatically implied by confidence intervals for the model parameters.</p>
-<p>Bootstrap, simulation, or delta-method procedures would be required to quantify their uncertainty separately.</p>
+<section id="uncertainty" class="level2" data-number="12.10">
+<h2 data-number="12.10" class="anchored" data-anchor-id="uncertainty"><span class="header-section-number">12.10</span> Uncertainty</h2>
+<p>The critical-point tables list each point in two rows, one for its time and one for its fitted response. Select <strong>Confidence intervals</strong> under <strong>Critical Points → Uncertainty</strong> to add approximate 95% limits and the number of simulations that identified the point. The tables use the fitted reference profile, with factors at their reference levels and continuous predictors at zero. In a mixed-effects model, individual random effects are set to zero.</p>
+<p>The application to growth curves follows <span class="citation" data-cites="lucio2021">Lúcio et al. (<a href="../references.html#ref-lucio2021" role="doc-biblioref">2021</a>)</span> in recalculating the critical points for each coefficient vector. Their study obtained those vectors by bootstrap refitting.</p>
+<p><strong>Coefficient draws</strong> sets the number of coefficient vectors per model to an integer from 200 to 2,000 (default 200). More draws reduce Monte Carlo variability in the limits and take longer to compute. PGM draws the vectors from a multivariate normal distribution centered at the fitted estimates on the estimation scale <span class="citation" data-cites="greifer2024">(<a href="../references.html#ref-greifer2024" role="doc-biblioref">Greifer et al. 2024</a>)</span>. The fitted covariance preserves dependence between estimates. Each draw is transformed to the natural growth parameters, and its critical point is evaluated at <span class="math inline">\(t_c\)</span> with response <span class="math inline">\(W(t_c)\)</span>. The 2.5th and 97.5th percentiles give the pointwise limits for each coordinate. In Single, the numerical search refines the locations selected on the grid when this option is enabled.</p>
+<p>In Double, the growth-rate peaks and their search regions are recalculated for each draw. The inflection for the total curve has its own identity, as do the two phase inflections. The tables report how many draws identified each point. Limits from incomplete identification are conditional on finding both coordinates, and PGM displays a dash for limits below 95% identification or otherwise unavailable. This cutoff flags unstable points. The intervals rely on the normal approximation for the fitted coefficients.</p>
+<p>In R, the critical-point result tables use the same row layout. Code that reads <code>asDF</code> can select rows by <code>Point</code> and <code>Axis</code> and read the coordinates from <code>Estimate</code>. A dash for an unavailable limit or parameter p-value can cause its column to be returned as character data.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
@@ -627,8 +639,14 @@ Garcia-Neto, M., E. Kebreab, and M. J. A. Faria-Junior. 2020. <em><span>PPFM</sp
 <div id="ref-gregorczyk1991" class="csl-entry" role="listitem">
 Gregorczyk, Andrzej. 1991. <span>“The Logistic Function—Its Application to the Description and Prognosis of Plant Growth.”</span> <em>Acta Societatis Botanicorum Poloniae</em> 60 (1–2): 67–76. <a href="https://doi.org/10.5586/asbp.1991.004">https://doi.org/10.5586/asbp.1991.004</a>.
 </div>
+<div id="ref-greifer2024" class="csl-entry" role="listitem">
+Greifer, Noah, Steven Worthington, Stefano Iacus, and Gary King. 2024. <span>“<span class="nocase">clarify</span>: Simulation-Based Inference for Regression Models.”</span> <em>The R Journal</em> 16 (2): 154–74. <a href="https://doi.org/10.32614/RJ-2024-015">https://doi.org/10.32614/RJ-2024-015</a>.
+</div>
 <div id="ref-korkmaz2018" class="csl-entry" role="listitem">
 Korkmaz, Mehmet, Volkan Oda, and Elif Ozkurt Basustaoglu. 2018. <span>“A Study over Determination of Asymptotic Deceleration and Absolute Acceleration Points in Logistic Growth Model.”</span> <em>Turkish Journal of Mathematics and Computer Science</em> 10: 33–37. <a href="https://dergipark.org.tr/en/pub/tjmcs/article/448246">https://dergipark.org.tr/en/pub/tjmcs/article/448246</a>.
+</div>
+<div id="ref-lucio2021" class="csl-entry" role="listitem">
+Lúcio, Alessandro Dal’Col, Maria I. Diel, Francieli L. Tartaglia, et al. 2021. <span>“Production Cycle and Characterization of Italian Zucchini Genotypes by the Logistic Model.”</span> <em>Horticultura Brasileira</em> 39 (3): 264–71. <a href="https://doi.org/10.1590/s0102-0536-20210304">https://doi.org/10.1590/s0102-0536-20210304</a>.
 </div>
 <div id="ref-mischan2011" class="csl-entry" role="listitem">
 Mischan, M. M., S. Z. Pinho, and L. R. Carvalho. 2011. <span>“Determination of a Point Sufficiently Close to the Asymptote in Nonlinear Growth Functions.”</span> <em>Scientia Agricola</em> 68 (1): 109–14. <a href="https://doi.org/10.1590/S0103-90162011000100016">https://doi.org/10.1590/S0103-90162011000100016</a>.

@@ -478,9 +478,10 @@ window.Quarto = {
   <li><a href="#shape-parameter" id="toc-shape-parameter" class="nav-link" data-scroll-target="#shape-parameter"><span class="header-section-number">7.3</span> Shape parameter</a></li>
   <li><a href="#ti-parameterization" id="toc-ti-parameterization" class="nav-link" data-scroll-target="#ti-parameterization"><span class="header-section-number">7.4</span> Ti parameterization</a></li>
   <li><a href="#w0-parameterization" id="toc-w0-parameterization" class="nav-link" data-scroll-target="#w0-parameterization"><span class="header-section-number">7.5</span> W0 parameterization</a></li>
-  <li><a href="#fixed-asymptote" id="toc-fixed-asymptote" class="nav-link" data-scroll-target="#fixed-asymptote"><span class="header-section-number">7.6</span> Fixed asymptote</a></li>
-  <li><a href="#parameter-transformations" id="toc-parameter-transformations" class="nav-link" data-scroll-target="#parameter-transformations"><span class="header-section-number">7.7</span> Parameter transformations</a></li>
-  <li><a href="#starting-values" id="toc-starting-values" class="nav-link" data-scroll-target="#starting-values"><span class="header-section-number">7.8</span> Starting values</a></li>
+  <li><a href="#double-sigmoid" id="toc-double-sigmoid" class="nav-link" data-scroll-target="#double-sigmoid"><span class="header-section-number">7.6</span> Double sigmoid</a></li>
+  <li><a href="#fixed-asymptote" id="toc-fixed-asymptote" class="nav-link" data-scroll-target="#fixed-asymptote"><span class="header-section-number">7.7</span> Fixed asymptote</a></li>
+  <li><a href="#parameter-transformations" id="toc-parameter-transformations" class="nav-link" data-scroll-target="#parameter-transformations"><span class="header-section-number">7.8</span> Parameter transformations</a></li>
+  <li><a href="#starting-values" id="toc-starting-values" class="nav-link" data-scroll-target="#starting-values"><span class="header-section-number">7.9</span> Starting values</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/apessina/jamovi-PGM/edit/main/methods/growth-models.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/apessina/jamovi-PGM/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -599,10 +600,20 @@ W_0=W(0).
 \]</span></p>
 <p>The <code>Ti</code> and <code>W0</code> forms describe the same family of curve shapes; they differ only in the location parameter used to describe the trajectory.</p>
 </section>
-<section id="fixed-asymptote" class="level2" data-number="7.6">
-<h2 data-number="7.6" class="anchored" data-anchor-id="fixed-asymptote"><span class="header-section-number">7.6</span> Fixed asymptote</h2>
+<section id="double-sigmoid" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="double-sigmoid"><span class="header-section-number">7.6</span> Double sigmoid</h2>
+<p>The Double option fits the sum of two components from the selected Unified family,</p>
+<p><span class="math display">\[W(t)=A_1R_1(t)+A_2R_2(t).\]</span></p>
+<p>PGM estimates both components jointly from the observations used in the fit. The summed curve describes the full time interval, with each component contributing according to its own growth function. The model has no estimated breakpoint at which one phase ends and the next begins.</p>
+<p>The two positive amplitudes are the contributions of the first and second phases. The final asymptote is <span class="math inline">\(A_1+A_2\)</span>. Each component has its own growth rate, and Richards also estimates a separate shape parameter for each component. For shapes with a finite start (<span class="math inline">\(d&lt;1\)</span>), a component contributes zero before its start.</p>
+<p>The component inflection times establish the phase order through <span class="math inline">\(T_{i,2}=T_{i,1}+\Delta T_i\)</span>, where <span class="math inline">\(\Delta T_i&gt;0\)</span>. The <code>Ti</code> form reports both times, and a term assigned to <code>Ti2</code> acts on the positive interval. The <code>W0</code> form estimates <span class="math inline">\(W_0=W(0)\)</span> for the <strong>total</strong> curve and <code>deltaTi</code>, the interval between the component inflections. The shared time shift is found numerically so the fitted curve attains <span class="math inline">\(W_0\)</span> at zero. Effects assigned to <code>W0</code> are estimated on the logit scale for its share of the final asymptote. A value of exactly zero on an initial plateau does not identify the time shift.</p>
+<p>The component inflection times may differ from the inflection points reported for the summed trajectory. When the components overlap, the summed trajectory can have a single growth-rate peak even when both component inflection times lie within the observed interval. The search regions on the fitted curve are described in <a href="../methods/critical-points.html#double-sigmoid">Critical Points</a>.</p>
+</section>
+<section id="fixed-asymptote" class="level2" data-number="7.7">
+<h2 data-number="7.7" class="anchored" data-anchor-id="fixed-asymptote"><span class="header-section-number">7.7</span> Fixed asymptote</h2>
 <p>The asymptote may optionally be supplied as a fixed positive value.</p>
 <p>When <span class="math inline">\(A\)</span> is fixed, it is removed from the estimated parameter vector.</p>
+<p>For Double, the supplied value fixes <span class="math inline">\(A_1+A_2\)</span>. The model estimates the share assigned to <span class="math inline">\(A_1\)</span> and derives <span class="math inline">\(A_2\)</span> from the remainder. A term assigned to <code>A1</code> then acts on the logit of that share. Terms assigned to <code>A2</code> are used only in setups with a free final asymptote. Terms assigned to a shape parameter are used only for Richards.</p>
 <p>This can be useful when:</p>
 <ul>
 <li>the asymptote is externally known;</li>
@@ -611,8 +622,8 @@ W_0=W(0).
 </ul>
 <p>Fixing the asymptote changes the statistical model and should therefore be scientifically justified.</p>
 </section>
-<section id="parameter-transformations" class="level2" data-number="7.7">
-<h2 data-number="7.7" class="anchored" data-anchor-id="parameter-transformations"><span class="header-section-number">7.7</span> Parameter transformations</h2>
+<section id="parameter-transformations" class="level2" data-number="7.8">
+<h2 data-number="7.8" class="anchored" data-anchor-id="parameter-transformations"><span class="header-section-number">7.8</span> Parameter transformations</h2>
 <p>For estimated parameters, PGM uses:</p>
 <p><span class="math display">\[
 A=\exp(\alpha),
@@ -631,11 +642,12 @@ d=\exp(\lambda).
 \]</span></p>
 <p>These transformations enforce the required parameter domains while allowing unconstrained numerical optimization on the transformed scales.</p>
 </section>
-<section id="starting-values" class="level2" data-number="7.8">
-<h2 data-number="7.8" class="anchored" data-anchor-id="starting-values"><span class="header-section-number">7.8</span> Starting values</h2>
+<section id="starting-values" class="level2" data-number="7.9">
+<h2 data-number="7.9" class="anchored" data-anchor-id="starting-values"><span class="header-section-number">7.9</span> Starting values</h2>
 <p>Starting values are generated automatically from the observed trajectory.</p>
 <p>PGM uses a smooth spline to obtain an initial approximation to the growth rate.</p>
 <p>The initial asymptote is based on a value above the observed maximum unless a fixed asymptote is supplied. The initial location and growth-rate parameters are then derived from the smoothed trajectory and the selected Unified model.</p>
+<p>For Double, PGM uses the two highest positive peaks of the smoothed growth rate as initial component inflection times when available. The smoothed response at the intervening minimum helps divide the initial asymptote between the phases. With fewer than two peaks, the initial times are placed approximately one-third and two-thirds through the observed interval.</p>
 <p>Starting values are computational aids and should not be interpreted as model estimates.</p>
 
 
