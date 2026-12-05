@@ -55,7 +55,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             timeAxisFactor = 20,
             fixedTerms2 = list(),
             randomGroups2 = list(),
-            fixedEffectCurves = FALSE, ...) {
+            fixedEffectCurves = FALSE,
+            critPointCI = FALSE,
+            critPointCISamples = 200, ...) {
 
             super$initialize(
                 package="PGM",
@@ -421,6 +423,16 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 "fixedEffectCurves",
                 fixedEffectCurves,
                 default=FALSE)
+            private$..critPointCI <- jmvcore::OptionBool$new(
+                "critPointCI",
+                critPointCI,
+                default=FALSE)
+            private$..critPointCISamples <- jmvcore::OptionInteger$new(
+                "critPointCISamples",
+                critPointCISamples,
+                min=200,
+                max=2000,
+                default=200)
 
             self$.addOption(private$..deps)
             self$.addOption(private$..time)
@@ -464,6 +476,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$.addOption(private$..fixedTerms2)
             self$.addOption(private$..randomGroups2)
             self$.addOption(private$..fixedEffectCurves)
+            self$.addOption(private$..critPointCI)
+            self$.addOption(private$..critPointCISamples)
         }),
     active = list(
         deps = function() private$..deps$value,
@@ -507,7 +521,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         timeAxisFactor = function() private$..timeAxisFactor$value,
         fixedTerms2 = function() private$..fixedTerms2$value,
         randomGroups2 = function() private$..randomGroups2$value,
-        fixedEffectCurves = function() private$..fixedEffectCurves$value),
+        fixedEffectCurves = function() private$..fixedEffectCurves$value,
+        critPointCI = function() private$..critPointCI$value,
+        critPointCISamples = function() private$..critPointCISamples$value),
     private = list(
         ..deps = NA,
         ..time = NA,
@@ -550,7 +566,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         ..timeAxisFactor = NA,
         ..fixedTerms2 = NA,
         ..randomGroups2 = NA,
-        ..fixedEffectCurves = NA)
+        ..fixedEffectCurves = NA,
+        ..critPointCI = NA,
+        ..critPointCISamples = NA)
 )
 
 gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
@@ -893,60 +911,40 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "accPoints",
                     "asyPoints",
                     "thValue",
-                    "timeAxisFactor"),
+                    "timeAxisFactor",
+                    "critPointCI",
+                    "critPointCISamples"),
                 columns=list(
                     list(
                         `name`="var", 
                         `title`="", 
                         `type`="text"),
                     list(
+                        `name`="Point", 
+                        `type`="text"),
+                    list(
                         `name`="Axis", 
                         `type`="text"),
                     list(
-                        `name`="F0", 
-                        `type`="number", 
-                        `visible`="(lagPoints:ogf0)"),
+                        `name`="Estimate", 
+                        `type`="number"),
                     list(
-                        `name`="PAA", 
+                        `name`="Lower", 
                         `type`="number", 
-                        `visible`="(lagPoints:paa)"),
+                        `superTitle`="95% Confidence Interval", 
+                        `visible`="(critPointCI)", 
+                        `refs`=list(
+                            "coeffSimulation",
+                            "pointsCI")),
                     list(
-                        `name`="Tangent", 
+                        `name`="Upper", 
                         `type`="number", 
-                        `visible`="(lagPoints:tangent)"),
+                        `superTitle`="95% Confidence Interval", 
+                        `visible`="(critPointCI)"),
                     list(
-                        `name`="Threshold", 
-                        `type`="number", 
-                        `visible`="(lagPoints:threshold)"),
-                    list(
-                        `name`="P1", 
-                        `type`="number", 
-                        `visible`="(accPoints:accMax)"),
-                    list(
-                        `name`="F1", 
-                        `type`="number", 
-                        `visible`="(ogfPoints:ogfMax)"),
-                    list(
-                        `name`="iPoint", 
-                        `title`="Inflection (I)", 
-                        `type`="number", 
-                        `visible`="(iPoints)"),
-                    list(
-                        `name`="F2", 
-                        `type`="number", 
-                        `visible`="(ogfPoints:ogfMin)"),
-                    list(
-                        `name`="P2", 
-                        `type`="number", 
-                        `visible`="(accPoints:accMin)"),
-                    list(
-                        `name`="F3", 
-                        `type`="number", 
-                        `visible`="(modelPhase:single && asyPoints:ogf3)"),
-                    list(
-                        `name`="PDA", 
-                        `type`="number", 
-                        `visible`="(modelPhase:single && asyPoints:pda)")),
+                        `name`="Identified", 
+                        `type`="text", 
+                        `visible`="(critPointCI)")),
                 refs=list(
                     "pgm",
                     "ppfm",
@@ -968,7 +966,7 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                             options=options,
                             name="phase1Table",
                             title="First Phase",
-                            visible="(modelPhase:double && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0))",
+                            visible=FALSE,
                             clearWith=list(
                                 "deps",
                                 "time",
@@ -986,60 +984,40 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                 "accPoints",
                                 "asyPoints",
                                 "thValue",
-                                "timeAxisFactor"),
+                                "timeAxisFactor",
+                                "critPointCI",
+                                "critPointCISamples"),
                             columns=list(
                                 list(
                                     `name`="var", 
                                     `title`="", 
                                     `type`="text"),
                                 list(
+                                    `name`="Point", 
+                                    `type`="text"),
+                                list(
                                     `name`="Axis", 
                                     `type`="text"),
                                 list(
-                                    `name`="F0", 
-                                    `type`="number", 
-                                    `visible`="(lagPoints:ogf0)"),
+                                    `name`="Estimate", 
+                                    `type`="number"),
                                 list(
-                                    `name`="PAA", 
+                                    `name`="Lower", 
                                     `type`="number", 
-                                    `visible`="(lagPoints:paa)"),
+                                    `superTitle`="95% Confidence Interval", 
+                                    `visible`="(critPointCI)", 
+                                    `refs`=list(
+                                        "coeffSimulation",
+                                        "pointsCI")),
                                 list(
-                                    `name`="Tangent", 
+                                    `name`="Upper", 
                                     `type`="number", 
-                                    `visible`="(lagPoints:tangent)"),
+                                    `superTitle`="95% Confidence Interval", 
+                                    `visible`="(critPointCI)"),
                                 list(
-                                    `name`="Threshold", 
-                                    `type`="number", 
-                                    `visible`="(lagPoints:threshold)"),
-                                list(
-                                    `name`="P1", 
-                                    `type`="number", 
-                                    `visible`="(accPoints:accMax)"),
-                                list(
-                                    `name`="F1", 
-                                    `type`="number", 
-                                    `visible`="(ogfPoints:ogfMax)"),
-                                list(
-                                    `name`="iPoint", 
-                                    `title`="Inflection (I)", 
-                                    `type`="number", 
-                                    `visible`="(iPoints)"),
-                                list(
-                                    `name`="F2", 
-                                    `type`="number", 
-                                    `visible`="(ogfPoints:ogfMin)"),
-                                list(
-                                    `name`="P2", 
-                                    `type`="number", 
-                                    `visible`="(accPoints:accMin)"),
-                                list(
-                                    `name`="F3", 
-                                    `type`="number", 
-                                    `visible`="(modelPhase:single && asyPoints:ogf3)"),
-                                list(
-                                    `name`="PDA", 
-                                    `type`="number", 
-                                    `visible`="(modelPhase:single && asyPoints:pda)")),
+                                    `name`="Identified", 
+                                    `type`="text", 
+                                    `visible`="(critPointCI)")),
                             refs=list(
                                 "pgm",
                                 "ppfm",
@@ -1067,50 +1045,40 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                 "accPoints",
                                 "asyPoints",
                                 "thValue",
-                                "timeAxisFactor"),
+                                "timeAxisFactor",
+                                "critPointCI",
+                                "critPointCISamples"),
                             columns=list(
                                 list(
                                     `name`="var", 
                                     `title`="", 
                                     `type`="text"),
                                 list(
+                                    `name`="Point", 
+                                    `type`="text"),
+                                list(
                                     `name`="Axis", 
                                     `type`="text"),
                                 list(
-                                    `name`="P1p", 
-                                    `title`="P1\u2032", 
-                                    `type`="number", 
-                                    `visible`="(accPoints:accMax)"),
+                                    `name`="Estimate", 
+                                    `type`="number"),
                                 list(
-                                    `name`="F1p", 
-                                    `title`="F1\u2032", 
+                                    `name`="Lower", 
                                     `type`="number", 
-                                    `visible`="(ogfPoints:ogfMax)"),
+                                    `superTitle`="95% Confidence Interval", 
+                                    `visible`="(critPointCI)", 
+                                    `refs`=list(
+                                        "coeffSimulation",
+                                        "pointsCI")),
                                 list(
-                                    `name`="iPointp", 
-                                    `title`="Inflection (I\u2032)", 
+                                    `name`="Upper", 
                                     `type`="number", 
-                                    `visible`="(iPoints)"),
+                                    `superTitle`="95% Confidence Interval", 
+                                    `visible`="(critPointCI)"),
                                 list(
-                                    `name`="F2p", 
-                                    `title`="F2\u2032", 
-                                    `type`="number", 
-                                    `visible`="(ogfPoints:ogfMin)"),
-                                list(
-                                    `name`="P2p", 
-                                    `title`="P2\u2032", 
-                                    `type`="number", 
-                                    `visible`="(accPoints:accMin)"),
-                                list(
-                                    `name`="F3p", 
-                                    `title`="F3\u2032", 
-                                    `type`="number", 
-                                    `visible`="(asyPoints:ogf3)"),
-                                list(
-                                    `name`="PDAp", 
-                                    `title`="PDA\u2032", 
-                                    `type`="number", 
-                                    `visible`="(asyPoints:pda)")),
+                                    `name`="Identified", 
+                                    `type`="text", 
+                                    `visible`="(critPointCI)")),
                             refs=list(
                                 "pgm",
                                 "ppfm",
@@ -1163,7 +1131,7 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "PGM",
                 name = "gcurve",
-                version = c(0,11,1),
+                version = c(0,11,2),
                 options = options,
                 results = gcurveResults$new(options=options),
                 data = data,
@@ -1282,6 +1250,10 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   a Double model, by parameter name.
 #' @param fixedEffectCurves \code{TRUE} or \code{FALSE} (default), plot
 #'   categorical fixed-effect profiles in the active growth plots
+#' @param critPointCI \code{TRUE} or \code{FALSE} (default), report
+#'   approximate 95\% intervals for critical points
+#' @param critPointCISamples an integer between 200 and 2000 (default: 200),
+#'   number of coefficient draws for critical-point intervals
 #' @return A results object containing:
 #' \tabular{llllll}{
 #'   \code{results$documentation} \tab \tab \tab \tab \tab a html \cr
@@ -1357,7 +1329,9 @@ gcurve <- function(
     timeAxisFactor = 20,
     fixedTerms2 = list(),
     randomGroups2 = list(),
-    fixedEffectCurves = FALSE) {
+    fixedEffectCurves = FALSE,
+    critPointCI = FALSE,
+    critPointCISamples = 200) {
 
     if ( ! requireNamespace("jmvcore", quietly=TRUE))
         stop("gcurve requires jmvcore to be installed (restart may be required)")
@@ -1416,7 +1390,9 @@ gcurve <- function(
         timeAxisFactor = timeAxisFactor,
         fixedTerms2 = fixedTerms2,
         randomGroups2 = randomGroups2,
-        fixedEffectCurves = fixedEffectCurves)
+        fixedEffectCurves = fixedEffectCurves,
+        critPointCI = critPointCI,
+        critPointCISamples = critPointCISamples)
 
     analysis <- gcurveClass$new(
         options = options,

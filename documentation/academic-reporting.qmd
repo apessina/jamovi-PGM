@@ -87,6 +87,10 @@ When reporting derivative-based descriptors:
 
 > Derived growth values and times were calculated from the fitted growth function and its derivatives, presented as point estimates. These quantities were treated as model-based geometric descriptors.
 
+When reporting confidence intervals for critical points, identify the reference profile, the number of coefficient draws, and the identification proportion for any point with incomplete identification. See [Critical Points](methods/critical-points.qmd#uncertainty) for the simulation procedure and the rule for reporting limits.
+
+> Approximate pointwise 95% confidence intervals for the time and fitted response at each critical point were calculated from [number] coefficient vectors drawn from the joint normal approximation to the fitted coefficients. The critical points were evaluated for the fitted reference profile.
+
 ## Tables
 
 ### Parameter tables

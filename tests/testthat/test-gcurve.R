@@ -381,10 +381,69 @@ test_that("one critical point control populates both Double phase tables", {
   expect_false(results$critPointsTable$visible)
   expect_true(results$critPoints$visible)
   expect_true(results$critPoints$phase2Table$visible)
-  expect_named(first, c("var", "Axis", "P1"))
-  expect_named(second, c("var", "Axis", "P1p"))
-  expect_true(all(is.finite(c(first$P1, second$P1p))))
+  expect_named(first, c("var", "Point", "Axis", "Estimate"))
+  expect_named(second, names(first))
+  expect_equal(first$Point, c("P1", NA_character_))
+  expect_equal(second$Point, c("P1\u2032", NA_character_))
+  expect_true(all(is.finite(c(first$Estimate, second$Estimate))))
   expect_setequal(names(results$growthPlot$items[[1L]]$state$cps), c("P1", "P1\u2032"))
+
+  onset <- gcurve(data = data.frame(time = t, weight = y), deps = "weight", time = "time",
+    modelPhase = "double", modelParam = "W0", modeling = list(make_setup("weight")),
+    lagPoints = "paa", asyPoints = "pda", growthPlots = TRUE, plotsElements = "critPoints")
+  expect_equal(onset$critPoints$phase1Table$asDF$Point, c("PAA", NA_character_))
+  expect_equal(onset$critPoints$phase2Table$asDF$Point, c("PDA\u2032", NA_character_))
+  expect_setequal(names(onset$growthPlot$items[[1L]]$state$cps), c("PAA", "PDA\u2032"))
+})
+
+
+test_that("Single reports acceleration anchors only when requested, with or without intervals", {
+  for (ci in c(FALSE, TRUE)) {
+    args <- list(data = make_logistic_data(), deps = "weight", time = "time", modeling = list(make_setup("weight")),
+      lagPoints = "paa", asyPoints = "pda", growthPlots = TRUE, growthComparisonPlots = TRUE,
+      plotsElements = "critPoints", critPointCI = ci)
+    onset <- do.call(gcurve, args)
+    allPoints <- do.call(gcurve, c(args, list(accPoints = c("accMax", "accMin"))))
+    points <- onset$critPointsTable$asDF
+    full <- allPoints$critPointsTable$asDF
+    expect_equal(points$Point[points$Axis == "time"], c("PAA", "PDA"))
+    expect_equal(full$Point[full$Axis == "time"], c("PAA", "P1", "P2", "PDA"))
+    expect_equal(points$Estimate, full$Estimate[c(1L, 2L, 7L, 8L)])
+    if (ci) expect_equal(points[c("Lower", "Upper")], full[c(1L, 2L, 7L, 8L), c("Lower", "Upper")], ignore_attr = TRUE)
+    expect_setequal(names(onset$growthPlot$items[[1L]]$state$cps), c("PAA", "PDA"))
+    expect_setequal(names(onset$growthComparisonPlot$state$cpList[[1L]]), c("PAA", "PDA"))
+  }
+})
+
+
+test_that("Single shares grid evaluations and refines acceleration only for requested points", {
+  t <- seq(0, 20, length.out = 500L)
+  functions <- ur_derivative_functions(c(A = 100, K = .08, Ti = 10), "logistic", "Ti")
+  evaluate <- function(op) {
+    calls <- list(W2 = integer(), W4 = integer())
+    checked <- functions
+    checked$W2 <- function(x) {
+      calls$W2 <<- c(calls$W2, length(x))
+      functions$W2(x)
+    }
+    checked$W4 <- function(x) {
+      calls$W4 <<- c(calls$W4, length(x))
+      functions$W4(x)
+    }
+    compute_critical_points(op, t, checked, refine = TRUE)
+    calls
+  }
+  dependencies <- list(iPoints = FALSE, lagPoints = "paa", asyPoints = "pda")
+  acceleration <- list(iPoints = FALSE, accPoints = c("accMax", "accMin"))
+  anchors <- evaluate(dependencies)
+  both <- evaluate(c(dependencies, acceleration["accPoints"]))
+  expect_equal(both$W2, evaluate(acceleration)$W2)
+  expect_equal(both$W4, anchors$W4)
+  expect_length(evaluate(acceleration)$W4, 0L)
+  expect_gt(sum(both$W2 == 1L), sum(anchors$W2 == 1L))
+  expect_equal(both$W2[both$W2 > 1L], length(t))
+  expect_equal(both$W4[both$W4 > 1L], length(t))
+  expect_length(evaluate(list(iPoints = FALSE))$W2, 0L)
 })
 
 
@@ -392,7 +451,11 @@ test_that("Single shows only the standalone critical points table", {
   results <- gcurve(data = make_logistic_data(), deps = "weight", time = "time",
     modeling = list(make_setup("weight")), iPoints = TRUE, growthPlots = TRUE, fixedEffectCurves = TRUE)
   expect_true(results$critPointsTable$visible)
-  expect_true(all(is.finite(results$critPointsTable$asDF$iPoint)))
+  points <- results$critPointsTable$asDF
+  expect_named(points, c("var", "Point", "Axis", "Estimate"))
+  expect_false(any(c("coeffSimulation", "pointsCI") %in% results$critPointsTable$getRefs()))
+  expect_equal(points$Axis, c("time", "weight"))
+  expect_true(all(is.finite(points$Estimate)))
   expect_false(results$critPoints$visible)
   expect_false(results$critPoints$phase1Table$visible)
   expect_length(results$growthPlot$items, 1L)
@@ -409,8 +472,8 @@ test_that("Double von Bertalanffy resolves both inflections near a component sta
   for (mode in c("Ti", "W0")) {
     results <- gcurve(data = data.frame(time = t, weight = y), deps = "weight", time = "time",
       modelPhase = "double", modelParam = mode, modeling = setup, iPoints = TRUE)
-    inflections <- c(results$critPoints$phase1Table$asDF$iPoint[1L],
-      results$critPoints$phase2Table$asDF$iPointp[1L])
+    inflections <- c(results$critPoints$phase1Table$asDF$Estimate[1L],
+      results$critPoints$phase2Table$asDF$Estimate[1L])
 
     expect_true(results$critPoints$phase2Table$visible)
     expect_true(all(abs(inflections - c(3, 26.96)) < .04))
@@ -440,17 +503,17 @@ test_that("Double reports the total-curve inflection when both components yield 
   point <- results$growthPlot$items[[1L]]$state$cps
   expect_identical(total$title, "Total Curve")
   expect_match(total$notes$test_1$note, "one growth-rate peak", fixed = TRUE)
-  expect_equal(total$asDF$iPoint, c(13.72, 598.78), tolerance = .001)
+  expect_equal(total$asDF$Estimate, c(13.72, 598.78), tolerance = .001)
   expect_named(point, "I")
-  expect_equal(unlist(point$I, use.names = FALSE), total$asDF$iPoint)
+  expect_equal(unlist(point$I, use.names = FALSE), total$asDF$Estimate)
   expect_false(results$critPoints$phase2Table$visible)
 
   mixed <- gcurve(data = data, deps = c("weight", "size"), time = "time", modelPhase = "double",
     modelParam = "W0", modeling = list(setup, other), iPoints = TRUE)
   expect_identical(mixed$critPoints$phase1Table$title, "First Phase / Total Curve")
   expect_true(mixed$critPoints$phase2Table$visible)
-  expect_equal(mixed$critPoints$phase1Table$asDF$iPoint[1L], total$asDF$iPoint[1L], tolerance = 1e-4)
-  expect_equal(mixed$critPoints$phase2Table$asDF$iPointp[3L], 34, tolerance = .001)
+  expect_equal(mixed$critPoints$phase1Table$asDF$Estimate[1L], total$asDF$Estimate[1L], tolerance = 1e-4)
+  expect_equal(mixed$critPoints$phase2Table$asDF$Estimate[1L], 34, tolerance = .001)
 })
 
 
@@ -481,6 +544,9 @@ test_that("fixed-effect curves show two level plots per setup and one shared com
   expect_equal(plots[[1L]]$state$curves$growth$y, base$growthPlot$items[[1L]]$state$curves$growth$y)
   expect_equal(plots[[2L]]$state$samples$y, data$weight[data$treatment == "B"])
   expect_equal(results$parTable$asDF, base$parTable$asDF)
+  pValues <- lapply(results$parTable$getColumn("p")$cells, function(cell) cell$value)
+  expect_true(any(vapply(pValues, is.numeric, logical(1L))))
+  expect_true("-" %in% pValues)
 })
 
 
@@ -522,4 +588,69 @@ test_that("plot profiles use observed interaction combinations once per term", {
   settings <- fixed_curve_settings(data, fixed)
   expect_identical(settings, list(c(year = "2004", sex = "F"), c(year = "2005", sex = "F"),
     c(year = "2005", sex = "M"), c(site = "A"), c(site = "B")))
+})
+
+
+test_that("Single displays marginal intervals for both coordinates of critical points", {
+  data <- make_logistic_data()
+  setup <- list(make_setup("weight"))
+  set.seed(42L)
+  before <- .Random.seed
+  result <- gcurve(data = data, deps = "weight", time = "time", modeling = setup,
+    iPoints = TRUE, accPoints = c("accMax", "accMin"), asyPoints = "pda", critPointCI = TRUE)
+  expect_identical(.Random.seed, before)
+  expect_true(result$critPointsTable$visible)
+  expect_false(result$critPoints$visible)
+  expect_true(all(c("coeffSimulation", "pointsCI") %in% result$critPointsTable$getRefs()))
+
+  points <- result$critPointsTable$asDF
+  expect_named(points, c("var", "Point", "Axis", "Estimate", "Lower", "Upper", "Identified"))
+  expect_equal(points$Identified[points$Axis == "time"], rep("200/200 (100.0%)", 4L))
+  par <- result$parTable$asDF
+  expect_true(all(par$p == "-"))
+  beta <- setNames(par$Estimate, par$Parameter)
+  fractions <- c((3 - sqrt(3)) / 6, .5, (3 + sqrt(3)) / 6, (3 + sqrt(6)) / 6)
+  times <- beta[["Ti"]] + qlogis(fractions) / (4 * beta[["K"]])
+  expect_equal(points$Point[points$Axis == "time"], c("P1", "I", "P2", "PDA"))
+  expect_equal(points$Estimate[points$Axis == "time"], times, tolerance = 1e-5)
+  expect_equal(points$Estimate[points$Axis == "weight"], beta[["A"]] * fractions, tolerance = 1e-5)
+  expect_true(all(is.finite(points$Lower) & points$Lower < points$Upper))
+  args <- list(data = data, deps = "weight", time = "time", modeling = setup, iPoints = TRUE, critPointCI = TRUE)
+  result <- do.call(gcurve, c(args, list(critPointCISamples = 2000L)))
+  points <- result$critPointsTable$asDF
+  expect_equal(points$Identified[1L], "2000/2000 (100.0%)")
+  ## Use the larger run to compare the simulated inflection interval with its normal approximation.
+  se <- par$SE[par$Parameter == "Ti"]
+  standardized <- (c(points$Lower[1L], points$Upper[1L]) - beta[["Ti"]]) / se
+  expect_lt(max(abs(standardized - qnorm(c(.025, .975)))), .20)
+
+  for (n in c(199, 2000.5, 2001, 200.5))
+    expect_error(do.call(gcurve, c(args, list(critPointCISamples = n))), "critPointCISamples must be")
+})
+
+
+test_that("Double intervals retain the identity of a total-curve inflection", {
+  t <- seq(0, 52, length.out = 600L)
+  y <- logistic_ti(t, 642.5, .07232, 11.8) + logistic_ti(t, 1335.3, .04245, 24.27)
+  spec <- spec_urichards_double(t, y, "logistic", "Ti", "")
+  beta <- c(logA1 = log(642.5), logK1 = log(.07232), Ti1 = 11.8,
+    logA2 = log(1335.3), logK2 = log(.04245), logDeltaTi = log(24.27 - 11.8))
+  functions <- ur_derivative_functions(spec$backtransform(beta), "logistic", "Ti", phases = 2L)
+  op <- list(iPoints = TRUE, modelParam = "Ti")
+  cp <- compute_double_critical_points(op, t, functions)
+  expect_true(cp$totalInflection)
+  simulated <- critical_point_intervals(op, t, critical_point_estimates(cp, functions),
+    list(betaTrans = beta, covmBase = diag(c(.03, .03, .15, .03, .03, .055)^2)),
+    spec, make_setup("weight"), compute_double_critical_points, function() NULL, n = 300L)
+  expect_named(simulated$identified, "iPointTotal")
+  expect_lt(simulated$identified[[1L]], 285L)
+  expect_true(all(is.na(simulated$lower)))
+  expect_true(all(is.na(simulated$upper)))
+
+  options <- gcurveOptions$new(modelPhase = "double", iPoints = TRUE, critPointCI = TRUE)
+  tables <- pgm_critical_tables(gcurveResults$new(options = options), options)
+  populate_cptable(tables, "test_1", "weight: M1", c("time", "weight"), cp,
+    critical_point_estimates(cp, functions), simulated)
+  expect_equal(tables[[1L]]$asDF$Lower, c("-", "-"))
+  expect_equal(tables[[1L]]$asDF$Upper, c("-", "-"))
 })

@@ -143,7 +143,7 @@ populate_ptable <- function(
         SE         = pardf$parerror[i],
         Lower      = pardf$parlower[i],
         Upper      = pardf$parupper[i],
-        p          = pardf$parp[i]
+        p          = if (is.finite(pardf$parp[i])) pardf$parp[i] else "-"
       )
       
     )
@@ -280,59 +280,72 @@ populate_auctable <- function(
 ## Critical points location
 pgm_critical_tables <- function(results, op) {
   double <- op$modelPhase == "double"
-  requested <- op$iPoints || any(lengths(list(op$lagPoints, op$ogfPoints, op$accPoints, op$asyPoints)) > 0L)
+  first <- op$iPoints || any(lengths(list(op$lagPoints, op$ogfPoints, op$accPoints)) > 0L)
+  requested <- first || length(op$asyPoints) > 0L
   ## The jamovi compiler omits visibility conditions on result groups.
   results$critPoints$setVisible(double && requested)
+  results$critPointsTable$setVisible(!double && requested)
+  results$critPoints$phase1Table$setVisible(double && first)
+  results$critPoints$phase2Table$setVisible(FALSE)
   if (double) list(results$critPoints$phase1Table, results$critPoints$phase2Table)
   else list(results$critPointsTable)
 }
 
 
-init_cptable <- function(table, setup, label, taxis, daxis) {
-  table$addRow(rowKey = paste0(setup, "_time"), values = list(var = label, Axis = taxis))
-  table$addRow(rowKey = paste0(setup, "_dep"), values = list(Axis = daxis))
-}
-
-
-populate_cptable <- function(
-  table,
-  setup,
-  label,
-  taxis, # name of time variable
-  daxis, # name of dep variable
-  critPoints, # list of critical points
-  dfunc, # function of dep variable
-  note = critPoints$note,
-  phase2 = FALSE
-) {
-  if (!is.list(critPoints))
-    stop("ERROR: critPoints must be a list in populate_cptable()")
-
-  ## Use the same critical locations for time and fitted response coordinates
+## Keep the estimates and intervals in the same point order.
+pgm_critical_point_times <- function(critPoints, phase2 = FALSE) {
   cp <- if (phase2) critPoints$phase2 else critPoints
   points <- list(P1 = cp$accPoints$P1, F1 = cp$ogfPoints$F1, iPoint = cp$iPoint,
     F2 = cp$ogfPoints$F2, P2 = cp$accPoints$P2, F3 = cp$asyPoints$OGF3, PDA = cp$asyPoints$PDA)
-  if (phase2) {
-    if (!any(is.finite(unlist(points))))
-      return()
-    names(points) <- paste0(names(points), "p")
+  if (phase2) return(setNames(points, paste0(names(points), "p")))
+  lag <- cp$lagPoints
+  c(list(F0 = lag$OGF0, PAA = lag$PAA, Tangent = lag$tangent, Threshold = lag$threshold), points)
+}
+
+
+populate_cptable <- function(tables, setup, label, axes, cp, estimates, intervals = NULL) {
+  keys <- as.character(rownames(estimates))
+  for (i in seq_along(tables)) {
+    table <- tables[[i]]
+    selected <- keys[endsWith(keys, "p") == (i == 2L)]
+    if (!length(selected)) {
+      if (i == 1L && table$visible) {
+        note <- if (is.null(cp$note)) "No requested critical point was located." else cp$note
+        add_note(setup, label, note, table)
+      }
+      next
+    }
+
     table$setVisible(TRUE)
-  } else {
-    lag <- cp$lagPoints
-    points <- c(list(F0 = lag$OGF0, PAA = lag$PAA,
-      Tangent = lag$tangent, Threshold = lag$threshold), points)
+    for (key in selected) {
+      point <- sub("^iPoint", "I", sub("p$", "\u2032", key))
+      if (key == "iPointTotal") point <- "I (Total Curve)"
+      identified <- if (!is.null(intervals)) intervals$identified[[key]] else NA_integer_
+      count <- if (!is.na(identified)) sprintf("%d/%d (%.1f%%)", identified, intervals$n,
+        100 * identified / intervals$n)
+      for (axis in seq_along(axes)) {
+        estimate <- estimates[key, axis]
+        limits <- if (!is.null(intervals)) c(intervals$lower[key, axis], intervals$upper[key, axis])
+        ## Omit repeated labels to keep the same row layout as the parameter table.
+        table$addRow(rowKey = paste0(setup, "CP", key, axis), values = list(
+          var = if (key == selected[1L] && axis == 1L) label,
+          Point = if (axis == 1L) point, Axis = axes[axis],
+          Estimate = if (is.finite(estimate)) estimate,
+          Lower = if (length(limits)) if (is.finite(limits[1L])) limits[1L] else "-",
+          Upper = if (length(limits)) if (is.finite(limits[2L])) limits[2L] else "-",
+          Identified = if (axis == 1L) count))
+      }
+    }
+    counts <- intervals$identified[selected]
+    note <- c(if (i == 1L) cp$note,
+      if (anyNA(counts)) "The coefficient covariance matrix is unavailable or invalid.",
+      if (any(counts < 0.95 * intervals$n, na.rm = TRUE)) "Limits are omitted below 95% identification.",
+      if (any(counts >= 0.95 * intervals$n & counts < intervals$n, na.rm = TRUE))
+        "Limits with incomplete identification are conditional on the point being found.")
+    if (length(note)) add_note(setup, label, paste(note, collapse = " "), table)
+    if (!is.null(intervals))
+      table$setNote("criticalPointSimulation", "Approximate pointwise intervals by coefficient simulation.", init = FALSE)
   }
-
-  table$setRow(
-    rowKey = paste0(setup, "_time"), values = c(list(var = label, Axis = taxis), points)
-  )
-  response <- lapply(points, function(x) if (is.finite(x)) dfunc(x) else NA_real_)
-  table$setRow(
-    rowKey = paste0(setup, "_dep"), values = c(list(Axis = daxis), response)
-  )
-
-  if (!phase2)
-    add_note(key = setup, ref = label, note = note, table = table)
 }
 
 

@@ -183,6 +183,12 @@ The final estimator then depends on the requested model:
 - GNLS when fixed effects and/or residual variance/correlation structures are requested without random effects;
 - NLME when at least one random effect is requested.
 
+## Critical points
+
+Select the points to report in **Critical Points**. Each located point has a row for its time and a row for its fitted response. Points used internally to locate another point appear only when selected. Double groups the results by phase.
+
+Under **Uncertainty**, select **Confidence intervals** to add approximate 95% limits and the number of simulations that identified each point. **Coefficient draws** accepts 200 to 2,000 draws per fitted model and defaults to 200. See [Critical Points](methods/critical-points.qmd#uncertainty) for the calculation and interpretation.
+
 ## Recommended workflow
 
 A defensible analysis commonly follows this sequence:

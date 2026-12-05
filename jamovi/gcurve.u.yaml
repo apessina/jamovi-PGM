@@ -65,7 +65,7 @@ children:
                   - type: CheckBox
                     name: parTables
                   - type: CheckBox
-                    name: estTables                    
+                    name: estTables
       - type: ListBox
         name: modeling
         stretchFactor: 1
@@ -276,6 +276,26 @@ children:
             stretchFactor: 1
             children:
               - type: Label
+                label: Uncertainty
+                children:
+                  - type: CheckBox
+                    name: critPointCI
+                    enable: >-
+                      (iPoints || accPoints_accMax || accPoints_accMin || ogfPoints_ogfMax ||
+                      ogfPoints_ogfMin || effGrowth_ogf0 || effGrowth_paa || effGrowth_tangent ||
+                      effGrowth_threshold || asymptote_ogf3 || asymptote_pda)
+                    children:
+                      - type: TextBox
+                        name: critPointCISamples
+                        format: number
+                        enable: (critPointCI)
+          - type: LayoutBox
+            cell:
+              column: 0
+              row: 1
+            stretchFactor: 1
+            children:
+              - type: Label
                 label: Inflection Point
                 children:
                   - type: CheckBox
@@ -293,6 +313,12 @@ children:
                     optionPart: accMin
                 name: accPoints
                 style: list
+          - type: LayoutBox
+            cell:
+              column: 0
+              row: 2
+            stretchFactor: 1
+            children:
               - type: Label
                 label: Ontogenetic Growth Force
                 children:
@@ -309,7 +335,7 @@ children:
           - type: LayoutBox
             cell:
               column: 1
-              row: 0
+              row: 1
             stretchFactor: 1
             children:
               - type: Label
@@ -331,12 +357,19 @@ children:
                     type: CheckBox
                     optionName: lagPoints
                     optionPart: threshold
+                    style: inline
                     children:
                       - type: TextBox
                         name: thValue
                         format: number
                         enable: (effGrowth_threshold)
                 name: lagPoints
+          - type: LayoutBox
+            cell:
+              column: 1
+              row: 2
+            stretchFactor: 1
+            children:
               - type: Label
                 label: Asymptotic Deceleration
                 children:

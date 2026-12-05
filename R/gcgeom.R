@@ -26,8 +26,23 @@ compute_critical_points <- function(
   op,
   t,
   Wderivs,
-  thValue = NULL
+  thValue = NULL,
+  refine = FALSE
 ) {
+  len <- length(t)
+  ## Refine only interior extrema selected by the existing search.
+  extremum_time <- function(i, fun, maximum = TRUE, from = 1L, to = len) {
+    if (!refine) return(t[i])
+    if (!length(i) || i <= from || i >= to) return(NA_real_)
+    stats::optimize(fun, t[c(i - 1L, i + 1L)], maximum = maximum,
+      tol = .Machine$double.eps^0.5)[[if (maximum) "maximum" else "minimum"]]
+  }
+  first_crossing_time <- function(fun, values, from, to) {
+    grid <- from:to
+    if (!refine) return(t[grid[find_first_crossing(values[grid])]])
+    roots <- find_crossings(t[grid], fun, NULL, tol = .Machine$double.eps^0.75, values = values[grid])$time
+    if (length(roots)) roots[1L] else NA_real_
+  }
   
   ## Empty points structure
   note <- NULL
@@ -62,7 +77,13 @@ compute_critical_points <- function(
   
     ## Check if the data has an inflection point
     W2_pred <- Wderivs$W2(t)
-    i_Pi <- find_first_crossing(W2_pred)
+    if (refine) {
+      inflections <- find_crossings(t, Wderivs$W2, NULL, tol = .Machine$double.eps^0.75, values = W2_pred)
+      inflection <- inflections$time[inflections$direction > 0][1L]
+      i_Pi <- if (is.finite(inflection)) findInterval(inflection, t) else NA_integer_
+    } else {
+      i_Pi <- find_first_crossing(W2_pred)
+    }
     
     
     ## Calculate critical points
@@ -70,12 +91,9 @@ compute_critical_points <- function(
       
       ### Inflection Point
       if (op$iPoints) {
-        iPoint <- t[i_Pi]
+        iPoint <- if (refine) inflection else t[i_Pi]
       }
       
-      
-      ## Length of x-axis
-      len <- length(t)
       
       ## Calculate OGF 3rd derivative vector
       if (any("ogf0" %in% op$lagPoints, "ogf3" %in% op$asyPoints)) {
@@ -88,32 +106,20 @@ compute_critical_points <- function(
       }
       
       
-      ## by Second Derivative
+      ## Share the acceleration indices with the onset and asymptotic searches.
       
       ### P1
-      needP1 <- any(
-        "ogf0" %in% op$lagPoints,
-        "paa" %in% op$lagPoints,
-        "accMax" %in% op$accPoints
-      )
-      if (needP1) {
-        
+      reportP1 <- "accMax" %in% op$accPoints
+      if (reportP1 || any(c("ogf0", "paa") %in% op$lagPoints)) {
         i_P1 <- which.max(W2_pred[1:i_Pi])
-        
-        accPoints[["P1"]] <- t[i_P1]
+        if (reportP1) accPoints[["P1"]] <- extremum_time(i_P1, Wderivs$W2, to = i_Pi)
       }  
       
       ### P2
-      needP2 <- any(
-        "ogf3" %in% op$asyPoints,
-        "pda" %in% op$asyPoints,
-        "accMin" %in% op$accPoints
-      )
-      if (needP2) {
-        
+      reportP2 <- "accMin" %in% op$accPoints
+      if (reportP2 || any(c("ogf3", "pda") %in% op$asyPoints)) {
         i_P2 <- i_Pi - 1 + which.min(W2_pred[i_Pi:len])
-        
-        accPoints[["P2"]] <- t[i_P2]
+        if (reportP2) accPoints[["P2"]] <- extremum_time(i_P2, Wderivs$W2, maximum = FALSE, from = i_Pi)
       }
       
       
@@ -125,7 +131,7 @@ compute_critical_points <- function(
         if (i_P1 >= 2) {
           
           i_F0 <- which.max(OGF3_pred[1:i_P1])
-          F0 <- t[i_F0]
+          F0 <- extremum_time(i_F0, Wderivs$OGF3, to = i_P1)
           
           if (isTRUE(all.equal(F0, t[i_P1])) || isTRUE(all.equal(F0, min(t))))
             F0 <- NA_real_
@@ -142,17 +148,7 @@ compute_critical_points <- function(
         
         if (i_P1 >= 2) {
         
-          i_PAA_rel <- find_first_crossing(W4_pred[1:i_P1])
-          
-          if (is.finite(i_PAA_rel)) {
-            
-            i_PAA <- i_PAA_rel
-            PAA <- t[i_PAA]
-            
-          } else {
-            PAA <- NA_real_
-          }
-          
+          PAA <- first_crossing_time(Wderivs$W4, W4_pred, 1L, i_P1)
           if (isTRUE(all.equal(PAA, t[i_P1])) || isTRUE(all.equal(PAA, min(t))))
             PAA <- NA_real_
           
@@ -169,7 +165,7 @@ compute_critical_points <- function(
         W1_pred <- Wderivs$W1(t)
         
         i_star <- which.max(W1_pred)
-        t_star <- t[i_star]
+        t_star <- extremum_time(i_star, Wderivs$W1)
         
         slope <- W1_pred[i_star]
         y_star <- Wderivs$W(t_star)
@@ -195,13 +191,17 @@ compute_critical_points <- function(
         
         if (!is.null(thValue) && is.finite(thValue)) {
           
-          y_vals <- sapply(t, Wderivs$W)
+          y_vals <- Wderivs$W(t)
           
           y_thresh <- Wderivs$W(max(t)) * thValue # custom
           i_thresh <- which(y_vals >= y_thresh)
           
           if (length(i_thresh) > 0) {
-            t_lag_threshold <- t[min(i_thresh)]
+            j <- min(i_thresh)
+            t_lag_threshold <- t[j]
+            if (refine && j > 1L)
+              t_lag_threshold <- stats::uniroot(function(x) Wderivs$W(x) - y_thresh,
+                t[c(j - 1L, j)], tol = .Machine$double.eps^0.75)$root
             
             if (isTRUE(all.equal(t_lag_threshold, min(t))))
               t_lag_threshold <- NA_real_
@@ -221,38 +221,12 @@ compute_critical_points <- function(
       ## Close to Asymptote
       
       ### F3
-      if ("ogf3" %in% op$asyPoints) {
-        
-        i_F3_rel <- find_first_crossing(OGF3_pred[i_P2:len])
-        
-        if (is.finite(i_F3_rel)) {
-          
-          i_F3 <- i_P2 - 1 + i_F3_rel
-          F3 <- t[i_F3]
-          
-        } else {
-          F3 <- NA_real_
-        }
-        
-        asyPoints[["OGF3"]] <- F3
-      }
+      if ("ogf3" %in% op$asyPoints)
+        asyPoints[["OGF3"]] <- first_crossing_time(Wderivs$OGF3, OGF3_pred, i_P2, len)
             
       ### PDA
-      if ("pda" %in% op$asyPoints) {
-        
-        i_PDA_rel <- find_first_crossing(W4_pred[i_P2:len])
-        
-        if (is.finite(i_PDA_rel)) {
-          
-          i_PDA <- i_P2 - 1 + i_PDA_rel
-          PDA <- t[i_PDA]
-          
-        } else {
-          PDA <- NA_real_
-        }
-        
-        asyPoints[["PDA"]] <- PDA
-      }
+      if ("pda" %in% op$asyPoints)
+        asyPoints[["PDA"]] <- first_crossing_time(Wderivs$W4, W4_pred, i_P2, len)
       
       
       ## Ontogenetic Growth Force
@@ -272,7 +246,7 @@ compute_critical_points <- function(
         
         i_F1 <- which.max(OGF_pred[1:i_Pi])
         
-        ogfPoints[["F1"]] <- t[i_F1]
+        ogfPoints[["F1"]] <- extremum_time(i_F1, Wderivs$OGF, to = i_Pi)
       }
       
       ### F2
@@ -280,7 +254,7 @@ compute_critical_points <- function(
         
         i_F2 <- i_Pi - 1 + which.min(OGF_pred[i_Pi:len])
         
-        ogfPoints[["F2"]] <- t[i_F2]
+        ogfPoints[["F2"]] <- extremum_time(i_F2, Wderivs$OGF, maximum = FALSE, from = i_Pi)
       }
       
   
@@ -304,7 +278,7 @@ compute_critical_points <- function(
 
 
 ## Refine sign changes within continuous, finite sections of the curve
-find_crossings <- function(t, fun, joins) {
+find_crossings <- function(t, fun, joins, tol = .Machine$double.eps^0.25, values = NULL) {
   if (length(joins) && length(t) > 1L) {
     span <- range(t)
     joins <- joins[is.finite(joins) & joins >= span[1L] & joins <= span[2L]]
@@ -316,10 +290,11 @@ find_crossings <- function(t, fun, joins) {
       step <- pmin(width / 4, 16 * .Machine$double.eps * pmax(abs(left), abs(right)))
       ## Sample within each side of a join, where the derivative can be evaluated.
       t <- sort(unique(c(t, (left + step)[left %in% joins], (right - step)[right %in% joins])))
+      values <- NULL
     }
   }
 
-  values <- fun(t)
+  if (is.null(values)) values <- fun(t)
   nonzero <- which(is.finite(values) & values != 0)
   roots <- directions <- numeric(0)
   if (length(nonzero) >= 2L) {
@@ -328,7 +303,7 @@ find_crossings <- function(t, fun, joins) {
       k <- nonzero[j + 1L]
       if (any(!is.finite(values[i:k])) || any(joins >= t[i] & joins <= t[k]))
         next
-      root <- stats::uniroot(fun, c(t[i], t[k]), f.lower = values[i], f.upper = values[k])$root
+      root <- stats::uniroot(fun, c(t[i], t[k]), f.lower = values[i], f.upper = values[k], tol = tol)$root
       roots <- c(roots, root)
       directions <- c(directions, sign(values[i]))
     }

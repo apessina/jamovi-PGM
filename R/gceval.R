@@ -54,6 +54,8 @@ fitted_parameters <- function(
   
   ## Reference-profile structural parameters
   betaBase <- setNames(betaTrans[interceptNames], transPars)
+  covmBase <- covmTrans[interceptNames, interceptNames, drop = FALSE]
+  if (!is.null(covmBase)) dimnames(covmBase) <- list(transPars, transPars)
   
   ## Natural-scale reference parameters
   betaHat <- mspec$backtransform(betaBase)
@@ -103,6 +105,7 @@ fitted_parameters <- function(
     pardf = pardf,
     beta = betaHat,
     betaTrans = betaBase,
+    covmBase = covmBase,
     nfixed = length(betaTrans)
   )
 }

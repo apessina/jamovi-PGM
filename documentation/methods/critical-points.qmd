@@ -101,13 +101,15 @@ These are identified after $P2$ using derivative-based rules.
 
 They indicate geometric transitions toward the late portion of the fitted trajectory. From that point, growth acceleration decreases very slowly, as it asymptotically approach zero [@mischan2011].
 
+PGM uses $P1$ and $P2$ as search bounds for dependent points and displays each acceleration extremum only when it is selected.
+
 ## Double sigmoid
 
 PGM locates the growth-rate peaks `I` and `I′` from positive-to-negative crossings of $W''(t)$ on the total fitted curve. When two peaks and exactly one intervening minimum of $W'(t)$ are resolved, that minimum defines the boundary. At the boundary, $W''(t)$ changes from negative to positive.
 
 The first phase search runs from the start of the evaluated time interval to the minimum. The second runs from the minimum to the end of the interval. Both fitted components can contribute on either side of this boundary. The point separates the searches for critical points along the summed trajectory.
 
-Each critical point control applies to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (`′`) for the second phase. Points that cannot be resolved are left blank, and the Second Phase table appears when at least one requested point is available.
+The controls for inflection, acceleration extrema, and OGF extrema apply to both phases. The results group the points into separate First Phase and Second Phase tables, and plots use a prime (`′`) for the second phase. The tables list the points that were located, and the Second Phase table appears when at least one requested second-phase point is available.
 
 If the fitted curve has a single growth-rate peak and only one component inflection lies in the evaluated interval, PGM assigns the peak to that phase. If the peak cannot be assigned to one phase, PGM reports the requested inflection under Total Curve and marks it `I` in the plot. A note identifies the affected setup when the same table also contains first-phase results from other setups.
 
@@ -143,8 +145,12 @@ Consequently, their reported precision is affected by the numerical grid resolut
 
 ## Uncertainty
 
-The current critical-point and integral tables provide point estimates.
+The critical-point tables list each point in two rows, one for its time and one for its fitted response. Select **Confidence intervals** under **Critical Points → Uncertainty** to add approximate 95% limits and the number of simulations that identified the point. The tables use the fitted reference profile, with factors at their reference levels and continuous predictors at zero. In a mixed-effects model, individual random effects are set to zero.
 
-Confidence intervals for derived times and integral descriptors are not automatically implied by confidence intervals for the model parameters.
+The application to growth curves follows @lucio2021 in recalculating the critical points for each coefficient vector. Their study obtained those vectors by bootstrap refitting.
 
-Bootstrap, simulation, or delta-method procedures would be required to quantify their uncertainty separately.
+**Coefficient draws** sets the number of coefficient vectors per model to an integer from 200 to 2,000 (default 200). More draws reduce Monte Carlo variability in the limits and take longer to compute. PGM draws the vectors from a multivariate normal distribution centered at the fitted estimates on the estimation scale [@greifer2024]. The fitted covariance preserves dependence between estimates. Each draw is transformed to the natural growth parameters, and its critical point is evaluated at $t_c$ with response $W(t_c)$. The 2.5th and 97.5th percentiles give the pointwise limits for each coordinate. In Single, the numerical search refines the locations selected on the grid when this option is enabled.
+
+In Double, the growth-rate peaks and their search regions are recalculated for each draw. The inflection for the total curve has its own identity, as do the two phase inflections. The tables report how many draws identified each point. Limits from incomplete identification are conditional on finding both coordinates, and PGM displays a dash for limits below 95% identification or otherwise unavailable. This cutoff flags unstable points. The intervals rely on the normal approximation for the fitted coefficients.
+
+In R, the critical-point result tables use the same row layout. Code that reads `asDF` can select rows by `Point` and `Axis` and read the coordinates from `Estimate`. A dash for an unavailable limit or parameter p-value can cause its column to be returned as character data.

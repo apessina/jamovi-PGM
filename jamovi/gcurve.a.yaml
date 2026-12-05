@@ -3,7 +3,7 @@ name:  gcurve
 title: Growth Curve Modeling
 menuGroup: Growth
 menuTitle: Curve Modeling
-version: '0.11.1'
+version: '0.11.2'
 jas: '1.2'
 
 description:
@@ -718,5 +718,27 @@ options:
             plot observed combinations for categorical interactions and individual levels for other factors.
           R: >
             `TRUE` or `FALSE` (default), plot categorical fixed-effect profiles in the active growth plots
+
+    - name: critPointCI
+      title: Confidence intervals
+      type: Bool
+      default: false
+      description:
+          ui: >
+            estimate approximate 95% confidence intervals for the selected critical points.
+          R: >
+            `TRUE` or `FALSE` (default), report approximate 95% intervals for critical points
+
+    - name: critPointCISamples
+      title: Coefficient draws
+      type: Integer
+      min: 200
+      max: 2000
+      default: 200
+      description:
+          ui: >
+            number of coefficient vectors to draw per model for critical-point confidence intervals.
+          R: >
+            an integer between 200 and 2000 (default: 200), number of coefficient draws for critical-point intervals
 
 ...

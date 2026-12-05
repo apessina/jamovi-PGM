@@ -18,7 +18,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         )
         
         results$documentation$setVisible(!(hasDeps && hasTime))
-        cpTables <- pgm_critical_tables(results, op)
+        pgm_critical_tables(results, op)
         
         for (setup in setups) {
           
@@ -40,8 +40,6 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             values = list(var = label)
           )
           
-          for (table in cpTables)
-            init_cptable(table, setupId, label, if (hasTime) op$time else "", setup$var)
         }
       },
       
@@ -68,8 +66,10 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         }
         
         phases <- if (op$modelPhase == "double") 2L else 1L
-        if (phases == 2L)
-          cpTables[[2L]]$setVisible(FALSE)
+        for (table in cpTables) {
+          table$deleteRows()
+          for (key in names(table$notes)) table$setNote(key, NULL)
+        }
         fixedTermBlocks <- pgm_effect_terms(op$fixedTerms, op$fixedTerms2, op$modelParam, phases)
         randomGroupBlocks <- pgm_effect_terms(op$randomGroups, op$randomGroups2, op$modelParam, phases)
         data <- self$data
@@ -237,7 +237,9 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
           
           ##### Critical Points by depSetupLabel -----
-          criticalPoints <- if (phases == 2L) compute_double_critical_points else compute_critical_points
+          criticalPoints <- if (phases == 2L) compute_double_critical_points else if (op$critPointCI)
+            function(op, t, Wderivs, thValue) compute_critical_points(op, t, Wderivs, thValue, refine = TRUE)
+          else compute_critical_points
           cp <- criticalPoints(
             op = op,
             t = tnew, 
@@ -340,13 +342,14 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           }
           
           # Critical points location
-          if (any(!is.na(unlist(cp)))) {
-            if (phases == 2L)
-              cpScopes <- c(cpScopes, if (isTRUE(cp$totalInflection)) "Total Curve" else "First Phase")
-            for (i in seq_along(cpTables))
-              populate_cptable(cpTables[[i]], setupId, depSetupLabel, op$time, dep,
-                cp, Wderivs$W, phase2 = i == 2L)
-          }
+          hasCriticalResults <- any(!is.na(unlist(cp)))
+          if (phases == 2L && hasCriticalResults)
+            cpScopes <- c(cpScopes, if (isTRUE(cp$totalInflection)) "Total Curve" else "First Phase")
+          estimates <- critical_point_estimates(cp, Wderivs)
+          intervals <- if (op$critPointCI)
+            critical_point_intervals(op, tnew, estimates, fittedpar, mspec, setup,
+              criticalPoints, function() private$.checkpoint(flush = FALSE), n = op$critPointCISamples)
+          populate_cptable(cpTables, setupId, depSetupLabel, c(time, dep), cp, estimates, intervals)
           
           
           ##### Render Data -----

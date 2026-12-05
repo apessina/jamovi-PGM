@@ -307,58 +307,38 @@ items:
         - asyPoints
         - thValue
         - timeAxisFactor
-      columns: &firstPhaseColumns
+        - critPointCI
+        - critPointCISamples
+      columns: &criticalPointColumns
         - name: var
           title: ''
           type: text
-          
+
+        - name: Point
+          type: text
+
         - name: Axis
           type: text
-          
-        - name: F0
+
+        - name: Estimate
           type: number
-          visible: (lagPoints:ogf0)
-        
-        - name: PAA
+
+        - name: Lower
           type: number
-          visible: (lagPoints:paa)
-          
-        - name: Tangent
+          superTitle: 95% Confidence Interval
+          visible: (critPointCI)
+          refs:
+            - coeffSimulation
+            - pointsCI
+
+        - name: Upper
           type: number
-          visible: (lagPoints:tangent)
-          
-        - name: Threshold
-          type: number
-          visible: (lagPoints:threshold)
-          
-        - name: P1
-          type: number
-          visible: (accPoints:accMax)
-          
-        - name: F1
-          type: number
-          visible: (ogfPoints:ogfMax)
-          
-        - name: iPoint
-          title: Inflection (I)
-          type: number
-          visible: (iPoints)
-          
-        - name: F2
-          type: number
-          visible: (ogfPoints:ogfMin)
-          
-        - name: P2
-          type: number
-          visible: (accPoints:accMin)
-          
-        - name: F3
-          type: number
-          visible: (modelPhase:single && asyPoints:ogf3)
-          
-        - name: PDA
-          type: number
-          visible: (modelPhase:single && asyPoints:pda)
+          superTitle: 95% Confidence Interval
+          visible: (critPointCI)
+
+        - name: Identified
+          type: text
+          visible: (critPointCI)
       refs: &critPointsRefs
         - pgm
         - ppfm
@@ -372,9 +352,9 @@ items:
         - name: phase1Table
           title: First Phase
           type: Table
-          visible: (modelPhase:double && (iPoints || length(lagPoints) > 0 || length(ogfPoints) > 0 || length(accPoints) > 0))
+          visible: false
           clearWith: *critPointsClearWith
-          columns: *firstPhaseColumns
+          columns: *criticalPointColumns
           refs: *critPointsRefs
 
         - name: phase2Table
@@ -382,48 +362,7 @@ items:
           type: Table
           visible: false
           clearWith: *critPointsClearWith
-          columns:
-            - name: var
-              title: ''
-              type: text
-
-            - name: Axis
-              type: text
-
-            - name: P1p
-              title: P1′
-              type: number
-              visible: (accPoints:accMax)
-
-            - name: F1p
-              title: F1′
-              type: number
-              visible: (ogfPoints:ogfMax)
-
-            - name: iPointp
-              title: Inflection (I′)
-              type: number
-              visible: (iPoints)
-
-            - name: F2p
-              title: F2′
-              type: number
-              visible: (ogfPoints:ogfMin)
-
-            - name: P2p
-              title: P2′
-              type: number
-              visible: (accPoints:accMin)
-
-            - name: F3p
-              title: F3′
-              type: number
-              visible: (asyPoints:ogf3)
-
-            - name: PDAp
-              title: PDA′
-              type: number
-              visible: (asyPoints:pda)
+          columns: *criticalPointColumns
           refs: *critPointsRefs
 
     - name: residualPlot
