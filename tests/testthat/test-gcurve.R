@@ -561,7 +561,8 @@ test_that("interaction curves apply joint levels to every affected parameter", {
   fixed <- list(list(param = "A", terms = list(list("year"), list("sex"), list(c("sex", "year")))),
     list(param = "K", terms = list(list("year"), list("sex"))), list(param = "Ti", terms = list(list("sex"))))
   results <- gcurve(data = data, deps = "weight", time = "time", modeling = list(make_setup("weight")),
-    fixedTerms = fixed, growthPlots = TRUE, growthComparisonPlots = TRUE, fixedEffectCurves = TRUE)
+    fixedTerms = fixed, growthPlots = TRUE, growthComparisonPlots = TRUE, fixedEffectCurves = TRUE,
+    iPoints = TRUE, plotsElements = "critPoints", critPointFixedEffects = TRUE)
   curves <- results$growthComparisonPlot$state$curvesList[-1L]
   labels <- vapply(curves, `[[`, character(1L), "label")
   expectedLabels <- paste0("weight: M1 [year = ", rep(levels(data$year), 2L), ", sex = ",
@@ -569,6 +570,9 @@ test_that("interaction curves apply joint levels to every affected parameter", {
 
   expect_length(results$growthPlot$items, 6L)
   expect_equal(unname(labels), expectedLabels)
+  points <- results$critPointsTable$asDF
+  times <- points[points$Axis == "time", ]
+  expect_equal(paste0("weight: M1 [", times$Profile, "]"), expectedLabels)
   for (i in seq_along(curves)) {
     year <- (i - 1L) %% 3L + 1L
     male <- i > 3L
@@ -576,6 +580,7 @@ test_that("interaction curves apply joint levels to every affected parameter", {
     expect_lt(max(abs(curves[[i]]$growth - expected)), .15)
     state <- results$growthPlot$items[[i]]$state
     expect_equal(state$curves$growth$legend, labels[[i]])
+    expect_equal(times$Estimate[i], state$cps$I$x)
     expect_equal(state$samples$y, data$weight[as.integer(data$year) == year & (data$sex == "Male") == male])
   }
 })
@@ -639,9 +644,11 @@ test_that("Double intervals retain the identity of a total-curve inflection", {
   op <- list(iPoints = TRUE, modelParam = "Ti")
   cp <- compute_double_critical_points(op, t, functions)
   expect_true(cp$totalInflection)
-  simulated <- critical_point_intervals(op, t, critical_point_estimates(cp, functions),
-    list(betaTrans = beta, covmBase = diag(c(.03, .03, .15, .03, .03, .055)^2)),
-    spec, make_setup("weight"), compute_double_critical_points, function() NULL, n = 300L)
+  estimates <- critical_point_estimates(cp, functions)
+  draws <- critical_coefficient_draws(beta, diag(c(.03, .03, .15, .03, .03, .055)^2), 300L)
+  values <- curve_descriptor_draws(op, t, estimates, NULL, draws, spec, make_setup("weight"),
+    compute_double_critical_points, function() NULL, 300L, 0L)
+  simulated <- critical_point_intervals(estimates, values$points, 300L)
   expect_named(simulated$identified, "iPointTotal")
   expect_lt(simulated$identified[[1L]], 285L)
   expect_true(all(is.na(simulated$lower)))
@@ -653,4 +660,111 @@ test_that("Double intervals retain the identity of a total-curve inflection", {
     critical_point_estimates(cp, functions), simulated)
   expect_equal(tables[[1L]]$asDF$Lower, c("-", "-"))
   expect_equal(tables[[1L]]$asDF$Upper, c("-", "-"))
+})
+
+
+test_that("categorical profiles share coefficient draws for points, AUC and rank", {
+  data <- expand.grid(time = seq(0, 24, .5), treatment = factor(c("A", "B")))
+  data$weight <- with(data, logistic_ti(time, 100 + 20 * (treatment == "B"), .08, 10) +
+    .15 * sin(time + as.integer(treatment)))
+  terms <- list(list(param = "A", terms = list(list("treatment"))))
+  args <- list(data = data, deps = "weight", time = "time", modeling = list(make_setup("weight")),
+    fixedTerms = terms, iPoints = TRUE, critPointCI = TRUE, aucFunction = c("growthFunction", "squaredRate"),
+    aucInterval = TRUE, aucLower = 4, aucUpper = 18)
+  reference <- do.call(gcurve, args)
+  referenceCI <- do.call(gcurve, c(args, list(aucCI = TRUE)))
+  profiled <- c(args, list(critPointFixedEffects = TRUE, aucFixedEffects = TRUE))
+  onlyAuc <- do.call(gcurve, c(profiled, list(aucCI = TRUE)))
+  ranked <- c(profiled, list(aucRank = TRUE))
+  withoutCI <- do.call(gcurve, ranked)
+  results <- do.call(gcurve, c(ranked, list(aucCI = TRUE)))
+  points <- results$critPointsTable$asDF
+  auc <- results$aucTable$asDF
+  base <- withoutCI$aucTable$asDF
+  expect_true(reference$aucTable$visible)
+  expect_true(results$aucTable$visible)
+  expect_named(base, c("var", "Profile", "Descriptor", "Statistic", "Estimate"))
+  expect_named(auc, c(names(base), "Lower", "Upper", "Valid"))
+  expect_equal(auc[names(base)], base)
+  ref <- reference$aucTable$asDF
+  expect_named(ref, c("var", "Descriptor", "Estimate"))
+  expect_false("aucRank" %in% names(reference$aucTable$notes))
+  expect_equal(referenceCI$aucTable$asDF[names(ref)], ref)
+  aucOnly <- onlyAuc$aucTable$asDF
+  expect_named(aucOnly, c("var", "Profile", "Descriptor", "Estimate", "Lower", "Upper", "Valid"))
+  expect_equal(aucOnly, auc[auc$Statistic == "AUC", names(aucOnly)])
+  expect_false("aucRank" %in% names(onlyAuc$aucTable$notes))
+  expect_true("aucRank" %in% names(results$aucTable$notes))
+  expect_equal(results$aucTable$notes$aucInterval1$note, "Integration interval (time) from 4 to 18.")
+  expect_equal(withoutCI$aucTable$notes$aucInterval1, results$aucTable$notes$aucInterval1)
+  expect_equal(points$Profile[points$Axis == "time"], c("treatment = A", "treatment = B"))
+  expect_true(all(is.finite(points$Lower) & points$Lower < points$Upper))
+  expect_equal(auc$Statistic, rep(c("AUC", "Rank (%)"), 4L))
+  expect_equal(which(!is.na(auc$Profile)), c(1L, 5L))
+  expect_equal(auc$Profile[c(1L, 5L)], c("treatment = A", "treatment = B"))
+  expect_equal(which(!is.na(auc$var)), c(1L, 5L))
+  expected <- c(100, 120) * diff(log1p(exp(.32 * (c(4, 18) - 10)))) / .32
+  expect_lt(max(abs(auc$Estimate[c(1L, 5L)] - expected)), 1)
+  expect_equal(auc$Estimate[1L], ref$Estimate[1L])
+  expect_equal(auc$Estimate[6L], 100)
+  expect_equal(auc$Lower[6L], 100)
+  expect_equal(auc$Upper[6L], 100)
+  expect_true(auc$Lower[2L] < auc$Estimate[2L] && auc$Estimate[2L] < auc$Upper[2L])
+  expect_equal(auc$Valid, rep("200/200 (100.0%)", 8L))
+})
+
+
+test_that("rank uses the largest area per draw and only compares matching intervals", {
+  row <- function(estimate, draws, upper = 10, setup = "M1") list(response = "weight", metric = "aucGf",
+    estimate = estimate, draws = draws, setup = setup, interval = list(aucLower = 0, aucUpper = upper))
+  rows <- list(row(9, c(rep(8, 100), rep(12, 100))), row(10, rep(10, 200), setup = "M2"),
+    row(24, rep(24, 200), upper = 20))
+  ranks <- rank_auc_profiles(rows, TRUE)
+  expect_true(ranks$betweenFits)
+  expect_equal(vapply(ranks$rows, `[[`, numeric(1L), "rank"), c(90, 100, 100))
+  expect_equal(range(ranks$rows[[1L]]$rankDraws), c(80, 100))
+  expect_equal(range(ranks$rows[[2L]]$rankDraws), c(100 * 10 / 12, 100))
+  rows[[2L]]$draws[seq_len(11L)] <- NA_real_
+  incomplete <- rank_auc_profiles(rows, TRUE)$rows[[1L]]$rankDraws
+  expect_equal(simulation_summary(incomplete)$identified, 189L)
+  expect_true(is.na(simulation_summary(incomplete)$lower))
+})
+
+
+test_that("AUC notes group matching integration bounds by setup", {
+  options <- gcurveOptions$new(time = "age", aucFunction = "growthFunction")
+  table <- gcurveResults$new(options = options)$aucTable
+  short <- list(aucLower = 0, aucUpper = 10)
+  long <- list(aucLower = 0, aucUpper = 20)
+  rows <- list(list(label = "weight: M1", interval = short), list(label = "weight: M2", interval = short),
+    list(label = "size: M1", interval = long))
+  add_auc_interval_notes(table, rows, "age")
+  expect_equal(table$notes$aucInterval1$note,
+    "weight: M1, weight: M2 - Integration interval (age) from 0 to 10.")
+  expect_equal(table$notes$aucInterval2$note, "size: M1 - Integration interval (age) from 0 to 20.")
+})
+
+
+test_that("critical-point notes retain the profile label and diagnostic", {
+  options <- gcurveOptions$new(time = "age", iPoints = TRUE, critPointFixedEffects = TRUE)
+  table <- gcurveResults$new(options = options)$critPointsTable
+  cp <- list(note = "The evaluated time interval does not resolve both growth phases.")
+  estimates <- matrix(c(10, 50), nrow = 1L, dimnames = list("iPoint", c("time", "response")))
+  populate_cptable(list(table), "test_1", "weight: M1", c("age", "weight"), cp, estimates,
+    profile = "treatment = Dose [B]")
+  expect_equal(table$notes$test_1$note, paste("weight: M1 (treatment = Dose \uFF3BB\uFF3D) -", cp$note))
+  expect_equal(table$asDF$Profile[1L], "treatment = Dose [B]")
+})
+
+
+test_that("AUC table suppresses limits when the fitted curve could not be integrated", {
+  options <- gcurveOptions$new(time = "age", aucFunction = "growthFunction", aucCI = TRUE)
+  table <- gcurveResults$new(options = options)$aucTable
+  row <- list(id = "test_1_aucGf", profileId = "test_1", setup = "test_1", response = "weight",
+    label = "weight: M1", metric = "aucGf", interval = list(aucLower = 0, aucUpper = 20),
+    estimate = NA_real_, draws = rep(10, 200), note = "Integration failed for the fitted curve.")
+  populate_auctable(table, list(row), options)
+  expect_equal(unname(unlist(table$asDF[c("Estimate", "Lower", "Upper")])), rep("-", 3L))
+  expect_equal(table$asDF$Valid, "200/200 (100.0%)")
+  expect_match(table$notes$test_1$note, row$note, fixed = TRUE)
 })

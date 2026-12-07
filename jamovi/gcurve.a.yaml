@@ -3,7 +3,7 @@ name:  gcurve
 title: Growth Curve Modeling
 menuGroup: Growth
 menuTitle: Curve Modeling
-version: '0.11.2'
+version: '0.11.3'
 jas: '1.2'
 
 description:
@@ -740,5 +740,47 @@ options:
             number of coefficient vectors to draw per model for critical-point confidence intervals.
           R: >
             an integer between 200 and 2000 (default: 200), number of coefficient draws for critical-point intervals
+
+    - name: critPointFixedEffects
+      title: Fixed-effect profiles
+      type: Bool
+      default: false
+      description:
+          R: >
+            `TRUE` or `FALSE` (default), report selected critical points by categorical fixed-effect profile
+
+    - name: aucFixedEffects
+      title: Fixed-effect profiles
+      type: Bool
+      default: false
+      description:
+          R: >
+            `TRUE` or `FALSE` (default), report selected AUCs by categorical fixed-effect profile
+
+    - name: aucCI
+      title: Confidence intervals
+      type: Bool
+      default: false
+      description:
+          R: >
+            `TRUE` or `FALSE` (default), report approximate 95% intervals for AUCs and relative ranks
+
+    - name: aucCISamples
+      title: Coefficient draws
+      type: Integer
+      min: 200
+      max: 2000
+      default: 200
+      description:
+          R: >
+            an integer between 200 and 2000 (default: 200), number of coefficient draws for AUC and rank intervals
+
+    - name: aucRank
+      title: Rank (%)
+      type: Bool
+      default: false
+      description:
+          R: >
+            `TRUE` or `FALSE` (default), report AUC relative to the largest comparable AUC as a percentage
 
 ...

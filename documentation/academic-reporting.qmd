@@ -87,9 +87,13 @@ When reporting derivative-based descriptors:
 
 > Derived growth values and times were calculated from the fitted growth function and its derivatives, presented as point estimates. These quantities were treated as model-based geometric descriptors.
 
-When reporting confidence intervals for critical points, identify the reference profile, the number of coefficient draws, and the identification proportion for any point with incomplete identification. See [Critical Points](methods/critical-points.qmd#uncertainty) for the simulation procedure and the rule for reporting limits.
+When reporting confidence intervals for critical points, identify the fitted reference profile or the categorical profiles evaluated, the number of coefficient draws, and the identification proportion for any point with incomplete identification. See [Critical Points](methods/critical-points.qmd#uncertainty) for the simulation procedure and the rule for reporting limits.
 
-> Approximate pointwise 95% confidence intervals for the time and fitted response at each critical point were calculated from [number] coefficient vectors drawn from the joint normal approximation to the fitted coefficients. The critical points were evaluated for the fitted reference profile.
+> Approximate pointwise 95% confidence intervals for the time and fitted response at each critical point were calculated from [number] coefficient vectors drawn from the joint normal approximation to the fitted coefficients. Critical points were evaluated for [the fitted reference profile / the specified categorical profiles].
+
+When reporting AUC, specify the descriptor, integration bounds, time unit, and fitted profile. For **Rank (%)**, state which entries were eligible to set the maximum AUC. If rank intervals compare separate model setups, report that the simulations assumed independence between those fits. See [Integral descriptors](methods/critical-points.qmd#integral-descriptors) for the ranking and simulation rules.
+
+> The [growth function / squared rate / weighted squared rate] was integrated from [lower bound] to [upper bound] on the [time unit] scale for [profile]. Approximate pointwise 95% confidence intervals were obtained from [number] coefficient draws.
 
 ## Tables
 

@@ -106,6 +106,9 @@ fitted_parameters <- function(
     beta = betaHat,
     betaTrans = betaBase,
     covmBase = covmBase,
+    betaAll = betaTrans,
+    covmAll = covmTrans,
+    interceptNames = interceptNames,
     nfixed = length(betaTrans)
   )
 }

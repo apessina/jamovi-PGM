@@ -648,8 +648,18 @@ fixed_curve_settings <- function(data, fixedTerms) {
 }
 
 
+## Map reference structural parameters to their fitted intercepts.
+reference_curve_design <- function(fittedpar) {
+  pars <- names(fittedpar$betaTrans)
+  coefficients <- names(fittedpar$betaAll)
+  M <- matrix(0, length(pars), length(coefficients), dimnames = list(pars, coefficients))
+  M[cbind(pars, fittedpar$interceptNames)] <- 1
+  M
+}
+
+
 ## Apply each profile to all structural parameters on the fitted scale
-fixed_curve_profiles <- function(fittedmodel, betaBase, mspec) {
+fixed_curve_profiles <- function(fittedmodel, fittedpar, mspec) {
   data <- fittedmodel$fitData
   fixedTerms <- fittedmodel$fixedTerms
   settings <- fixed_curve_settings(data, fixedTerms)
@@ -658,10 +668,9 @@ fixed_curve_profiles <- function(fittedmodel, betaBase, mspec) {
 
   factors <- unique(unlist(lapply(settings, names), use.names = FALSE))
   rows <- seq_along(settings)
-  beta <- matrix(rep(betaBase, each = length(rows)), nrow = length(rows),
-    dimnames = list(NULL, names(betaBase)))
+  designs <- rep(list(reference_curve_design(fittedpar)), length(rows))
   context <- list(fixedTerms = fixedTerms, data = data)
-  coefficients <- get_fixed_coef(fittedmodel$fit)
+  coefficients <- fittedpar$betaAll
   ## Reuse contrasts from the fitting data. Stored nlme contrasts can relabel columns.
   contrasts <- Filter(Negate(is.null), lapply(data[factors], attr, which = "contrasts"))
 
@@ -679,10 +688,16 @@ fixed_curve_profiles <- function(fittedmodel, betaBase, mspec) {
     coefNames <- paste0(p, ".", colnames(design))
     if (!all(coefNames %in% names(coefficients)))
       stop("Fixed-effect design does not match fitted coefficients for parameter ", p, ".", call. = FALSE)
-    beta[, p] <- drop(design %*% coefficients[coefNames])
+    for (i in rows) {
+      designs[[i]][p, ] <- 0
+      designs[[i]][p, coefNames] <- design[i, ]
+    }
   }
 
-  lapply(rows, function(i) list(settings = settings[[i]], beta = mspec$backtransform(beta[i, ])))
+  lapply(rows, function(i) {
+    M <- designs[[i]]
+    list(settings = settings[[i]], beta = mspec$backtransform(drop(M %*% coefficients)), design = M)
+  })
 }
 
 

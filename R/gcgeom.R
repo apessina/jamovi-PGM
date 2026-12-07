@@ -434,10 +434,18 @@ compute_double_critical_points <- function(op, t, Wderivs, thValue = NULL) {
 
 
 ## Area Under the Curve calculation
+auc_interval <- function(op, t) {
+  if (op$aucInterval) list(aucLower = op$aucLower, aucUpper = op$aucUpper)
+  else list(aucLower = min(t, na.rm = TRUE), aucUpper = max(t, na.rm = TRUE))
+}
+
+
 compute_auc <- function(
     op,
     t,
-    Wderivs
+    Wderivs,
+    interval = auc_interval(op, t),
+    collectNotes = TRUE
 ) {
   
   aucGf <- NA_real_
@@ -446,21 +454,12 @@ compute_auc <- function(
   
   notes <- character(0)
   
-  if (op$aucInterval) {
-    aucLower <- op$aucLower
-    aucUpper <- op$aucUpper
-  } else {
-    aucLower <- min(t, na.rm = TRUE)
-    aucUpper <- max(t, na.rm = TRUE)
-  }
-  
   safe_integrate <- function(fun, label) {
     tryCatch(
-      stats::integrate(fun, lower = aucLower, upper = aucUpper)$value,
+      stats::integrate(fun, lower = interval$aucLower, upper = interval$aucUpper)$value,
       error = function(e) {
-        notes <<- c(notes,
-          paste0(label, " AUC could not be computed: ", conditionMessage(e))
-        )
+        if (collectNotes)
+          notes <<- c(notes, paste0(label, " AUC could not be computed: ", conditionMessage(e)))
         NA_real_
       }
     )
@@ -476,7 +475,7 @@ compute_auc <- function(
     aucGfSgr <- safe_integrate(Wderivs$W_W1s, "Weighted squared growth rate")
   
   list(
-    interval = list(aucLower = aucLower, aucUpper = aucUpper),
+    interval = interval,
     metrics = list(aucGf = aucGf, aucSgr = aucSgr, aucGfSgr = aucGfSgr),
     note = if (length(notes)) paste(unique(notes), collapse = " ") else NULL
   )

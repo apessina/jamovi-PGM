@@ -68,6 +68,10 @@ old*/
 /documentation/*_cache/
 /documentation/*_files/
 
+# jamovi audit files
+audits/
+audits*/
+
 # other files / folders
 temp/
 man/

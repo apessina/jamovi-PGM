@@ -35,11 +35,6 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             values = list(var = label)
           )
           
-          results$aucTable$addRow(
-            rowKey = setupId,
-            values = list(var = label)
-          )
-          
         }
       },
       
@@ -54,6 +49,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         time <- op$time
         corrGroups <- op$corrGroups
         cpTables <- pgm_critical_tables(results, op)
+        aucRequested <- length(op$aucFunction) > 0L
         
         ## Get required data
         if (length(deps) == 0L || length(time) == 0L)
@@ -66,7 +62,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         }
         
         phases <- if (op$modelPhase == "double") 2L else 1L
-        for (table in cpTables) {
+        for (table in c(cpTables, list(results$aucTable))) {
           table$deleteRows()
           for (key in names(table$notes)) table$setNote(key, NULL)
         }
@@ -99,13 +95,14 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         cpList <- list()
         cpScopes <- character()
         results$growthPlot$clear()
-        aucs <- list()
+        aucRows <- list()
         equations <- list()
         
         ## Modeling Setup Array
         setups <- pgm_resolve_modeling(modeling = op$modeling, deps = deps)
         
-        for (setup in setups) {
+        for (setupIndex in seq_along(setups)) {
+          setup <- setups[[setupIndex]]
           
           setupId <- setup$setupId
           setupLabel <- setup$setupLabel
@@ -196,7 +193,6 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             fixedTerms = fittedmodel$fixedTerms,
             data = fittedmodel$fitData
           )
-          betaHat <- fittedpar$beta
           
           fittedrandom <- NULL
           if (inherits(fittedmodel$fit, "nlme")) {
@@ -224,36 +220,10 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             tnewGlobal[tnewGlobal >= min(t) & tnewGlobal <= max(t)]
           
           
-          ##### Growth Function -----
-          
-          ## Get growth function and its derivatives
-          Wderivs <- ur_derivative_functions(
-            beta = betaHat,
-            family = model,
-            parameterization = op$modelParam,
-            fixValue = setup$fixValue,
-            phases = mspec$phases
-          )
-
-          
-          ##### Critical Points by depSetupLabel -----
-          criticalPoints <- if (phases == 2L) compute_double_critical_points else if (op$critPointCI)
-            function(op, t, Wderivs, thValue) compute_critical_points(op, t, Wderivs, thValue, refine = TRUE)
-          else compute_critical_points
-          cp <- criticalPoints(
-            op = op,
-            t = tnew, 
-            Wderivs = Wderivs,
-            thValue = op$thValue
-          )
-          
-          
-          ##### AUC by setupId -----
-          aucs[[setupId]] <- compute_auc(
-            op      = op,
-            t       = tnew, 
-            Wderivs = Wderivs
-          )
+          ## Separate fits use different draws for the AUC comparison.
+          seed <- if (op$aucCI && aucRequested) 2717L + setupIndex else 2718L
+          profiles <- evaluate_curve_profiles(op, tnew, setup, fittedmodel, fittedpar, mspec,
+            function() private$.checkpoint(flush = FALSE), seed)
             
           
           ##### Results -----
@@ -283,7 +253,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 "factor levels test contrast against reference level."
               )
             if (phases == 2L && fixA) {
-              derived <- sprintf("A2 = %.5g at the reference profile (fixed final asymptote).", betaHat[["A2"]])
+              derived <- sprintf("A2 = %.5g at the reference profile (fixed final asymptote).", fittedpar$beta[["A2"]])
               note <- paste(c(note, derived), collapse = " ")
             }
             if (phases == 2L && op$modelParam == "Ti" &&
@@ -330,26 +300,11 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           }
           
           # Area Under the Curve metrics
-          if (length(op$aucFunction) > 0L) {
-            populate_auctable(
-              table    = results$aucTable,
-              setup    = setupId,
-              label    = depSetupLabel,
-              interval = aucs[[setupId]]$interval,
-              metrics  = aucs[[setupId]]$metrics,
-              note     = aucs[[setupId]]$note
-            )
-          }
+          if (aucRequested)
+            aucRows <- c(aucRows, auc_result_rows(op, profiles$auc, setup, depSetupLabel))
           
           # Critical points location
-          hasCriticalResults <- any(!is.na(unlist(cp)))
-          if (phases == 2L && hasCriticalResults)
-            cpScopes <- c(cpScopes, if (isTRUE(cp$totalInflection)) "Total Curve" else "First Phase")
-          estimates <- critical_point_estimates(cp, Wderivs)
-          intervals <- if (op$critPointCI)
-            critical_point_intervals(op, tnew, estimates, fittedpar, mspec, setup,
-              criticalPoints, function() private$.checkpoint(flush = FALSE), n = op$critPointCISamples)
-          populate_cptable(cpTables, setupId, depSetupLabel, c(time, dep), cp, estimates, intervals)
+          cpScopes <- c(cpScopes, populate_profile_points(cpTables, op, depSetupLabel, c(time, dep), profiles$points))
           
           
           ##### Render Data -----
@@ -357,7 +312,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           ## Individual and multiple growth curves
           if (op$growthPlots || op$growthComparisonPlots) {
             plotData <- prepare_growth_plots(op, results, setup, depSetupLabel, tnew,
-              list(x = xraw, y = yraw), Wderivs, cp, fittedmodel, fittedpar$betaTrans, mspec, criticalPoints)
+              list(x = xraw, y = yraw), fittedmodel$fitData, profiles$plots)
             ySamplesList[names(plotData$samples)] <- plotData$samples
             curvesList[names(plotData$curves)] <- plotData$curves
             cpList[names(plotData$cps)] <- plotData$cps
@@ -404,12 +359,8 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         }
         
         ## Rank AUC table
-        if (isTRUE(results$aucTable$visible)) {
-          rank_auctable(
-            table = results$aucTable,
-            aucs = aucs
-          )
-        }
+        if (length(aucRows))
+          populate_auctable(results$aucTable, aucRows, op)
         
         ## Multiple models plot
         if (op$growthComparisonPlots) {

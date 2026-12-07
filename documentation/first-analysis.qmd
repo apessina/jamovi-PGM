@@ -129,7 +129,7 @@ For a categorical interaction, PGM plots each combination of levels observed in 
 
 Each categorical factor outside those interactions has one curve per observed level. Predictors outside the displayed profile are held at their fitted reference level for factors or at zero for continuous predictors. Mixed-effects curves use the fixed coefficients. A setup without a categorical fixed effect shows its fitted curve.
 
-When **Data points** is selected, each individual plot shows the observations matching its displayed levels. Critical points marked on a profile curve are calculated from that curve. The critical-point tables summarize the fitted reference curve.
+When **Data points** is selected, each individual plot shows the observations matching its displayed levels. Critical points marked on a profile curve are calculated from that curve. The **Fixed-effect profiles** options for critical points and AUC use these same profiles.
 
 ## Random Effects
 
@@ -187,7 +187,13 @@ The final estimator then depends on the requested model:
 
 Select the points to report in **Critical Points**. Each located point has a row for its time and a row for its fitted response. Points used internally to locate another point appear only when selected. Double groups the results by phase.
 
+Select **Fixed-effect profiles** to report the points for the categorical profiles. The **Profile** column identifies the factor levels or observed interaction combinations used to evaluate the curve.
+
 Under **Uncertainty**, select **Confidence intervals** to add approximate 95% limits and the number of simulations that identified each point. **Coefficient draws** accepts 200 to 2,000 draws per fitted model and defaults to 200. See [Critical Points](methods/critical-points.qmd#uncertainty) for the calculation and interpretation.
+
+## Area under the curve
+
+Select one or more descriptors under **Area Under the Curve**. Use **Integration Interval** to set common bounds for comparisons. The bounds used are shown in a table note. Select **Fixed-effect profiles** to report each descriptor by categorical profile. **Rank (%)** is off by default. Select it to add relative ranks. **Confidence intervals** adds approximate 95% limits for the AUC and any requested ranks. **Coefficient draws** defaults to 200 and accepts integers from 200 to 2,000. See [Integral descriptors](methods/critical-points.qmd#integral-descriptors) for the definition of the rank.
 
 ## Recommended workflow
 

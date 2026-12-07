@@ -57,7 +57,12 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             randomGroups2 = list(),
             fixedEffectCurves = FALSE,
             critPointCI = FALSE,
-            critPointCISamples = 200, ...) {
+            critPointCISamples = 200,
+            critPointFixedEffects = FALSE,
+            aucFixedEffects = FALSE,
+            aucCI = FALSE,
+            aucCISamples = 200,
+            aucRank = FALSE, ...) {
 
             super$initialize(
                 package="PGM",
@@ -433,6 +438,28 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 min=200,
                 max=2000,
                 default=200)
+            private$..critPointFixedEffects <- jmvcore::OptionBool$new(
+                "critPointFixedEffects",
+                critPointFixedEffects,
+                default=FALSE)
+            private$..aucFixedEffects <- jmvcore::OptionBool$new(
+                "aucFixedEffects",
+                aucFixedEffects,
+                default=FALSE)
+            private$..aucCI <- jmvcore::OptionBool$new(
+                "aucCI",
+                aucCI,
+                default=FALSE)
+            private$..aucCISamples <- jmvcore::OptionInteger$new(
+                "aucCISamples",
+                aucCISamples,
+                min=200,
+                max=2000,
+                default=200)
+            private$..aucRank <- jmvcore::OptionBool$new(
+                "aucRank",
+                aucRank,
+                default=FALSE)
 
             self$.addOption(private$..deps)
             self$.addOption(private$..time)
@@ -478,6 +505,11 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$.addOption(private$..fixedEffectCurves)
             self$.addOption(private$..critPointCI)
             self$.addOption(private$..critPointCISamples)
+            self$.addOption(private$..critPointFixedEffects)
+            self$.addOption(private$..aucFixedEffects)
+            self$.addOption(private$..aucCI)
+            self$.addOption(private$..aucCISamples)
+            self$.addOption(private$..aucRank)
         }),
     active = list(
         deps = function() private$..deps$value,
@@ -523,7 +555,12 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         randomGroups2 = function() private$..randomGroups2$value,
         fixedEffectCurves = function() private$..fixedEffectCurves$value,
         critPointCI = function() private$..critPointCI$value,
-        critPointCISamples = function() private$..critPointCISamples$value),
+        critPointCISamples = function() private$..critPointCISamples$value,
+        critPointFixedEffects = function() private$..critPointFixedEffects$value,
+        aucFixedEffects = function() private$..aucFixedEffects$value,
+        aucCI = function() private$..aucCI$value,
+        aucCISamples = function() private$..aucCISamples$value,
+        aucRank = function() private$..aucRank$value),
     private = list(
         ..deps = NA,
         ..time = NA,
@@ -568,7 +605,12 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         ..randomGroups2 = NA,
         ..fixedEffectCurves = NA,
         ..critPointCI = NA,
-        ..critPointCISamples = NA)
+        ..critPointCISamples = NA,
+        ..critPointFixedEffects = NA,
+        ..aucFixedEffects = NA,
+        ..aucCI = NA,
+        ..aucCISamples = NA,
+        ..aucRank = NA)
 )
 
 gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
@@ -836,56 +878,48 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "aucFunction",
                     "aucInterval",
                     "aucLower",
-                    "aucUpper"),
+                    "aucUpper",
+                    "timeAxisFactor",
+                    "aucFixedEffects",
+                    "aucCI",
+                    "aucCISamples",
+                    "aucRank"),
                 columns=list(
                     list(
                         `name`="var", 
                         `title`="", 
                         `type`="text"),
                     list(
+                        `name`="Profile", 
+                        `type`="text", 
+                        `visible`="(aucFixedEffects)"),
+                    list(
+                        `name`="Descriptor", 
+                        `type`="text"),
+                    list(
+                        `name`="Statistic", 
+                        `type`="text", 
+                        `visible`="(aucRank)"),
+                    list(
+                        `name`="Estimate", 
+                        `type`="number"),
+                    list(
                         `name`="Lower", 
                         `type`="number", 
-                        `superTitle`="Time interval"),
+                        `superTitle`="95% Confidence Interval", 
+                        `visible`="(aucCI)", 
+                        `refs`=list(
+                            "coeffSimulation")),
                     list(
                         `name`="Upper", 
                         `type`="number", 
-                        `superTitle`="Time interval"),
+                        `superTitle`="95% Confidence Interval", 
+                        `visible`="(aucCI)"),
                     list(
-                        `name`="gf", 
-                        `title`="AUC", 
-                        `superTitle`="Growth function", 
-                        `type`="number", 
-                        `visible`="(aucFunction:growthFunction)"),
-                    list(
-                        `name`="gfRank", 
-                        `title`="Rank (%)", 
-                        `superTitle`="Growth function", 
-                        `type`="number", 
-                        `visible`="(aucFunction:growthFunction)"),
-                    list(
-                        `name`="sgr", 
-                        `title`="AUC", 
-                        `superTitle`="Squared rate", 
-                        `type`="number", 
-                        `visible`="(aucFunction:squaredRate)"),
-                    list(
-                        `name`="sgrRank", 
-                        `title`="Rank (%)", 
-                        `superTitle`="Squared rate", 
-                        `type`="number", 
-                        `visible`="(aucFunction:squaredRate)"),
-                    list(
-                        `name`="gfSgr", 
-                        `title`="AUC", 
-                        `superTitle`="Weighted rate\u00B2", 
-                        `type`="number", 
-                        `visible`="(aucFunction:gfSquaredRate)"),
-                    list(
-                        `name`="gfSgrRank", 
-                        `title`="Rank (%)", 
-                        `superTitle`="Weighted rate\u00B2", 
-                        `type`="number", 
-                        `visible`="(aucFunction:gfSquaredRate)")),
+                        `name`="Valid", 
+                        `title`="Valid draws", 
+                        `type`="text", 
+                        `visible`="(aucCI)")),
                 refs=list(
                     "pgm",
                     "ppfm")))
@@ -913,12 +947,17 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "thValue",
                     "timeAxisFactor",
                     "critPointCI",
-                    "critPointCISamples"),
+                    "critPointCISamples",
+                    "critPointFixedEffects"),
                 columns=list(
                     list(
                         `name`="var", 
                         `title`="", 
                         `type`="text"),
+                    list(
+                        `name`="Profile", 
+                        `type`="text", 
+                        `visible`="(critPointFixedEffects)"),
                     list(
                         `name`="Point", 
                         `type`="text"),
@@ -986,12 +1025,17 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                 "thValue",
                                 "timeAxisFactor",
                                 "critPointCI",
-                                "critPointCISamples"),
+                                "critPointCISamples",
+                                "critPointFixedEffects"),
                             columns=list(
                                 list(
                                     `name`="var", 
                                     `title`="", 
                                     `type`="text"),
+                                list(
+                                    `name`="Profile", 
+                                    `type`="text", 
+                                    `visible`="(critPointFixedEffects)"),
                                 list(
                                     `name`="Point", 
                                     `type`="text"),
@@ -1047,12 +1091,17 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                 "thValue",
                                 "timeAxisFactor",
                                 "critPointCI",
-                                "critPointCISamples"),
+                                "critPointCISamples",
+                                "critPointFixedEffects"),
                             columns=list(
                                 list(
                                     `name`="var", 
                                     `title`="", 
                                     `type`="text"),
+                                list(
+                                    `name`="Profile", 
+                                    `type`="text", 
+                                    `visible`="(critPointFixedEffects)"),
                                 list(
                                     `name`="Point", 
                                     `type`="text"),
@@ -1131,7 +1180,7 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "PGM",
                 name = "gcurve",
-                version = c(0,11,2),
+                version = c(0,11,3),
                 options = options,
                 results = gcurveResults$new(options=options),
                 data = data,
@@ -1254,6 +1303,16 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   approximate 95\% intervals for critical points
 #' @param critPointCISamples an integer between 200 and 2000 (default: 200),
 #'   number of coefficient draws for critical-point intervals
+#' @param critPointFixedEffects \code{TRUE} or \code{FALSE} (default), report
+#'   selected critical points by categorical fixed-effect profile
+#' @param aucFixedEffects \code{TRUE} or \code{FALSE} (default), report
+#'   selected AUCs by categorical fixed-effect profile
+#' @param aucCI \code{TRUE} or \code{FALSE} (default), report approximate 95\%
+#'   intervals for AUCs and relative ranks
+#' @param aucCISamples an integer between 200 and 2000 (default: 200), number
+#'   of coefficient draws for AUC and rank intervals
+#' @param aucRank \code{TRUE} or \code{FALSE} (default), report AUC relative
+#'   to the largest comparable AUC as a percentage
 #' @return A results object containing:
 #' \tabular{llllll}{
 #'   \code{results$documentation} \tab \tab \tab \tab \tab a html \cr
@@ -1331,7 +1390,12 @@ gcurve <- function(
     randomGroups2 = list(),
     fixedEffectCurves = FALSE,
     critPointCI = FALSE,
-    critPointCISamples = 200) {
+    critPointCISamples = 200,
+    critPointFixedEffects = FALSE,
+    aucFixedEffects = FALSE,
+    aucCI = FALSE,
+    aucCISamples = 200,
+    aucRank = FALSE) {
 
     if ( ! requireNamespace("jmvcore", quietly=TRUE))
         stop("gcurve requires jmvcore to be installed (restart may be required)")
@@ -1392,7 +1456,12 @@ gcurve <- function(
         randomGroups2 = randomGroups2,
         fixedEffectCurves = fixedEffectCurves,
         critPointCI = critPointCI,
-        critPointCISamples = critPointCISamples)
+        critPointCISamples = critPointCISamples,
+        critPointFixedEffects = critPointFixedEffects,
+        aucFixedEffects = aucFixedEffects,
+        aucCI = aucCI,
+        aucCISamples = aucCISamples,
+        aucRank = aucRank)
 
     analysis <- gcurveClass$new(
         options = options,

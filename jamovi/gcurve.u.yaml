@@ -275,20 +275,38 @@ children:
               row: 0
             stretchFactor: 1
             children:
-              - type: Label
-                label: Uncertainty
+              - type: LayoutBox
+                cell:
+                  column: 0
+                  row: 0
+                stretchFactor: 1
                 children:
-                  - type: CheckBox
-                    name: critPointCI
-                    enable: >-
-                      (iPoints || accPoints_accMax || accPoints_accMin || ogfPoints_ogfMax ||
-                      ogfPoints_ogfMin || effGrowth_ogf0 || effGrowth_paa || effGrowth_tangent ||
-                      effGrowth_threshold || asymptote_ogf3 || asymptote_pda)
+                  - type: Label
+                    label: Uncertainty
                     children:
-                      - type: TextBox
-                        name: critPointCISamples
-                        format: number
-                        enable: (critPointCI)
+                      - type: CheckBox
+                        name: critPointCI
+                        enable: &criticalPointsSelected >-
+                          (iPoints || accPoints_accMax || accPoints_accMin || ogfPoints_ogfMax ||
+                          ogfPoints_ogfMin || effGrowth_ogf0 || effGrowth_paa || effGrowth_tangent ||
+                          effGrowth_threshold || asymptote_ogf3 || asymptote_pda)
+                        children:
+                          - type: TextBox
+                            name: critPointCISamples
+                            format: number
+                            enable: *criticalPointsSelected
+              - type: LayoutBox
+                cell:
+                  column: 1
+                  row: 0
+                stretchFactor: 1
+                children:
+                  - type: Label
+                    label: Profiles
+                    children:
+                      - type: CheckBox
+                        name: critPointFixedEffects
+                        enable: *criticalPointsSelected
           - type: LayoutBox
             cell:
               column: 0
@@ -388,7 +406,9 @@ children:
     stretchFactor: 1
     children:
       - type: LayoutBox
-        margin: large
+        cell:
+          column: 0
+          row: 0
         stretchFactor: 1
         children:
           - type: LayoutBox
@@ -398,21 +418,16 @@ children:
             stretchFactor: 1
             children:
               - type: Label
-                label: Geometric Descriptors
+                label: Uncertainty
                 children:
-                  - name: aucFunction_growthFunction
-                    type: CheckBox
-                    optionName: aucFunction
-                    optionPart: growthFunction
-                  - name: aucFunction_squaredRate
-                    type: CheckBox
-                    optionName: aucFunction
-                    optionPart: squaredRate
-                  - name: aucFunction_gfSquaredRate
-                    type: CheckBox
-                    optionName: aucFunction
-                    optionPart: gfSquaredRate
-                name: aucFunction
+                  - type: CheckBox
+                    name: aucCI
+                    enable: &aucSelected (aucFunction_growthFunction || aucFunction_squaredRate || aucFunction_gfSquaredRate)
+                    children:
+                      - type: TextBox
+                        name: aucCISamples
+                        format: number
+                        enable: *aucSelected
           - type: LayoutBox
             cell:
               column: 1
@@ -420,19 +435,69 @@ children:
             stretchFactor: 1
             children:
               - type: Label
-                label: Integration Interval
+                label: Profiles
                 children:
                   - type: CheckBox
-                    name: aucInterval
+                    name: aucFixedEffects
+                    enable: *aucSelected
+      - type: LayoutBox
+        cell:
+          column: 0
+          row: 1
+        stretchFactor: 1
+        children:
+          - type: LayoutBox
+            margin: large
+            stretchFactor: 1
+            children:
+              - type: LayoutBox
+                cell:
+                  column: 0
+                  row: 0
+                stretchFactor: 1
+                children:
+                  - type: Label
+                    label: Geometric Descriptors
                     children:
-                      - type: TextBox
-                        name: aucLower
-                        format: number
-                        enable: (aucInterval)
-                      - type: TextBox
-                        name: aucUpper
-                        format: number
-                        enable: (aucInterval)
+                      - name: aucFunction_growthFunction
+                        type: CheckBox
+                        optionName: aucFunction
+                        optionPart: growthFunction
+                      - name: aucFunction_squaredRate
+                        type: CheckBox
+                        optionName: aucFunction
+                        optionPart: squaredRate
+                      - name: aucFunction_gfSquaredRate
+                        type: CheckBox
+                        optionName: aucFunction
+                        optionPart: gfSquaredRate
+                    name: aucFunction
+                  - type: Label
+                    label: Additional Metrics
+                    children:
+                      - type: CheckBox
+                        name: aucRank
+                        enable: *aucSelected
+              - type: LayoutBox
+                cell:
+                  column: 1
+                  row: 0
+                stretchFactor: 1
+                children:
+                  - type: Label
+                    label: Integration Interval
+                    children:
+                      - type: CheckBox
+                        name: aucInterval
+                        children:
+                          - type: TextBox
+                            name: aucLower
+                            format: number
+                            enable: (aucInterval)
+                          - type: TextBox
+                            name: aucUpper
+                            format: number
+                            enable: (aucInterval)
   - type: CollapseBox
     label: Plot
     collapsed: true

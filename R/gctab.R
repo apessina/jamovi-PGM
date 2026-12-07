@@ -8,7 +8,8 @@ add_note <- function(key, ref, note, table) {
     
     table$setNote(
       key  = key, 
-      note = paste(ref, "-", note),
+      # Keep literal brackets from being read as a translation context.
+      note = chartr("[]", "\uFF3B\uFF3D", paste(ref, "-", note)),
       init = FALSE
     )
     
@@ -245,38 +246,6 @@ populate_emtable <- function(
   add_note(key = setup, ref = label, note, table)
 }
 
-## Area Under the Curve metrics
-populate_auctable <- function(
-  table,
-  setup,
-  label,
-  interval,
-  metrics, 
-  note = NULL
-) {
-
-  if (!is.list(metrics)) {
-    stop("ERROR: metrics must be a list in populate_auctable()")
-  }
-    
-  table$setRow(
-      
-    rowKey = setup, 
-    
-    values = list(
-      var   = label,
-      Lower = interval$aucLower,
-      Upper = interval$aucUpper,
-      gf    = metrics$aucGf,
-      sgr   = metrics$aucSgr,
-      gfSgr = metrics$aucGfSgr
-    )
-    
-  )
-  
-  add_note(key = setup, ref = label, note, table)
-}
-
 ## Critical points location
 pgm_critical_tables <- function(results, op) {
   double <- op$modelPhase == "double"
@@ -303,7 +272,13 @@ pgm_critical_point_times <- function(critPoints, phase2 = FALSE) {
 }
 
 
-populate_cptable <- function(tables, setup, label, axes, cp, estimates, intervals = NULL) {
+format_draw_count <- function(identified, n) {
+  if (!is.na(identified)) sprintf("%d/%d (%.1f%%)", identified, n, 100 * identified / n)
+}
+
+
+populate_cptable <- function(tables, setup, label, axes, cp, estimates, intervals = NULL, profile = NULL) {
+  noteLabel <- if (is.null(profile)) label else paste0(label, " (", profile, ")")
   keys <- as.character(rownames(estimates))
   for (i in seq_along(tables)) {
     table <- tables[[i]]
@@ -311,7 +286,7 @@ populate_cptable <- function(tables, setup, label, axes, cp, estimates, interval
     if (!length(selected)) {
       if (i == 1L && table$visible) {
         note <- if (is.null(cp$note)) "No requested critical point was located." else cp$note
-        add_note(setup, label, note, table)
+        add_note(setup, noteLabel, note, table)
       }
       next
     }
@@ -321,14 +296,14 @@ populate_cptable <- function(tables, setup, label, axes, cp, estimates, interval
       point <- sub("^iPoint", "I", sub("p$", "\u2032", key))
       if (key == "iPointTotal") point <- "I (Total Curve)"
       identified <- if (!is.null(intervals)) intervals$identified[[key]] else NA_integer_
-      count <- if (!is.na(identified)) sprintf("%d/%d (%.1f%%)", identified, intervals$n,
-        100 * identified / intervals$n)
+      count <- format_draw_count(identified, intervals$n)
       for (axis in seq_along(axes)) {
         estimate <- estimates[key, axis]
         limits <- if (!is.null(intervals)) c(intervals$lower[key, axis], intervals$upper[key, axis])
         ## Omit repeated labels to keep the same row layout as the parameter table.
         table$addRow(rowKey = paste0(setup, "CP", key, axis), values = list(
           var = if (key == selected[1L] && axis == 1L) label,
+          Profile = if (key == selected[1L] && axis == 1L) profile,
           Point = if (axis == 1L) point, Axis = axes[axis],
           Estimate = if (is.finite(estimate)) estimate,
           Lower = if (length(limits)) if (is.finite(limits[1L])) limits[1L] else "-",
@@ -342,65 +317,25 @@ populate_cptable <- function(tables, setup, label, axes, cp, estimates, interval
       if (any(counts < 0.95 * intervals$n, na.rm = TRUE)) "Limits are omitted below 95% identification.",
       if (any(counts >= 0.95 * intervals$n & counts < intervals$n, na.rm = TRUE))
         "Limits with incomplete identification are conditional on the point being found.")
-    if (length(note)) add_note(setup, label, paste(note, collapse = " "), table)
+    if (length(note)) add_note(setup, noteLabel, paste(note, collapse = " "), table)
     if (!is.null(intervals))
-      table$setNote("criticalPointSimulation", "Approximate pointwise intervals by coefficient simulation.", init = FALSE)
+      table$setNote("criticalPointSimulation", paste("Approximate pointwise intervals by coefficient simulation.",
+        "Limits require at least 95% valid draws."), init = FALSE)
   }
 }
 
 
-## Populate the Rank column of aucTable
-rank_auctable <- function(
-  table,
-  aucs
-) {
-  
-  aucDataFrame <- as.data.frame(
-    do.call(
-      rbind,
-      lapply(aucs, function(x) {
-        unlist(
-          x$metrics[c(
-            "aucGf",
-            "aucSgr",
-            "aucGfSgr"
-          )]
-        )
-      })
-    )
-  )
-  
-  maxValues <- vapply(
-    aucDataFrame,
-    function(x) {
-      x <- x[is.finite(x)]
-      if (!length(x))
-        return(NA_real_)
-      max(x)
-    },
-    numeric(1)
-  )
-  maxValues[maxValues == 0] <- NA_real_
-  
-  rankDataFrame <- sweep(
-    aucDataFrame,
-    MARGIN = 2,
-    STATS = maxValues,
-    FUN = "/"
-  ) * 100
-  
-  for (setupId in rownames(rankDataFrame)) {
-    table$setRow(
-      
-      rowKey = setupId,
-      
-      values = list(
-        gfRank    = rankDataFrame[setupId, "aucGf", drop = TRUE],
-        sgrRank   = rankDataFrame[setupId, "aucSgr", drop = TRUE],
-        gfSgrRank = rankDataFrame[setupId, "aucGfSgr", drop = TRUE]
-      )
-      
-    )
+populate_profile_points <- function(tables, op, label, axes, profiles) {
+  scopes <- character()
+  for (profile in profiles) {
+    cp <- profile$cp
+    if (length(tables) == 2L && any(!is.na(unlist(cp))))
+      scopes <- c(scopes, if (isTRUE(cp$totalInflection)) "Total Curve" else "First Phase")
+    name <- if (op$critPointFixedEffects) {
+      if (is.null(profile$name)) "Reference" else profile$name
+    }
+    id <- if (op$critPointFixedEffects) profile$id else profile$referenceId
+    populate_cptable(tables, id, label, axes, cp, profile$estimates, profile$intervals, name)
   }
-  
+  scopes
 }

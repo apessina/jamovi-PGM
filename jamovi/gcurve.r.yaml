@@ -219,68 +219,53 @@ items:
       type: Table
       visible: (length(aucFunction) > 0)
       clearWith:
-            - deps
-            - time
-            - corrGroups
-            - modelParam
-            - modelPhase
-            - modeling
-            - fixedTerms
-            - randomGroups
-            - fixedTerms2
-            - randomGroups2
-            - aucFunction
-            - aucInterval
-            - aucLower
-            - aucUpper
+        - deps
+        - time
+        - corrGroups
+        - modelParam
+        - modelPhase
+        - modeling
+        - fixedTerms
+        - randomGroups
+        - fixedTerms2
+        - randomGroups2
+        - aucFunction
+        - aucInterval
+        - aucLower
+        - aucUpper
+        - timeAxisFactor
+        - aucFixedEffects
+        - aucCI
+        - aucCISamples
+        - aucRank
       columns:
         - name: var
           title: ''
           type: text
-          
+        - name: Profile
+          type: text
+          visible: (aucFixedEffects)
+        - name: Descriptor
+          type: text
+        - name: Statistic
+          type: text
+          visible: (aucRank)
+        - name: Estimate
+          type: number
         - name: Lower
           type: number
-          superTitle: Time interval
-          
+          superTitle: 95% Confidence Interval
+          visible: (aucCI)
+          refs:
+            - coeffSimulation
         - name: Upper
           type: number
-          superTitle: Time interval
-          
-        - name: gf
-          title: AUC
-          superTitle: Growth function
-          type: number
-          visible: (aucFunction:growthFunction)
-          
-        - name: gfRank
-          title: Rank (%)
-          superTitle: Growth function
-          type: number
-          visible: (aucFunction:growthFunction)
-          
-        - name: sgr
-          title: AUC
-          superTitle: Squared rate
-          type: number
-          visible: (aucFunction:squaredRate)
-          
-        - name: sgrRank
-          title: Rank (%)
-          superTitle: Squared rate
-          type: number
-          visible: (aucFunction:squaredRate)
-          
-        - name: gfSgr
-          title: AUC
-          superTitle: Weighted rate²
-          type: number
-          visible: (aucFunction:gfSquaredRate)
-          
-        - name: gfSgrRank
-          title: Rank (%)
-          superTitle: Weighted rate²
-          type: number
-          visible: (aucFunction:gfSquaredRate)
+          superTitle: 95% Confidence Interval
+          visible: (aucCI)
+        - name: Valid
+          title: Valid draws
+          type: text
+          visible: (aucCI)
       refs:
         - pgm
         - ppfm
@@ -309,10 +294,15 @@ items:
         - timeAxisFactor
         - critPointCI
         - critPointCISamples
+        - critPointFixedEffects
       columns: &criticalPointColumns
         - name: var
           title: ''
           type: text
+
+        - name: Profile
+          type: text
+          visible: (critPointFixedEffects)
 
         - name: Point
           type: text
