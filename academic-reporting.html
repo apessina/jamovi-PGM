@@ -583,9 +583,13 @@ div.csl-indent {
 <blockquote class="blockquote">
 <p>Derived growth values and times were calculated from the fitted growth function and its derivatives, presented as point estimates. These quantities were treated as model-based geometric descriptors.</p>
 </blockquote>
-<p>When reporting confidence intervals for critical points, identify the reference profile, the number of coefficient draws, and the identification proportion for any point with incomplete identification. See <a href="./methods/critical-points.html#uncertainty">Critical Points</a> for the simulation procedure and the rule for reporting limits.</p>
+<p>When reporting confidence intervals for critical points, identify the fitted reference profile or the categorical profiles evaluated, the number of coefficient draws, and the identification proportion for any point with incomplete identification. See <a href="./methods/critical-points.html#uncertainty">Critical Points</a> for the simulation procedure and the rule for reporting limits.</p>
 <blockquote class="blockquote">
-<p>Approximate pointwise 95% confidence intervals for the time and fitted response at each critical point were calculated from [number] coefficient vectors drawn from the joint normal approximation to the fitted coefficients. The critical points were evaluated for the fitted reference profile.</p>
+<p>Approximate pointwise 95% confidence intervals for the time and fitted response at each critical point were calculated from [number] coefficient vectors drawn from the joint normal approximation to the fitted coefficients. Critical points were evaluated for [the fitted reference profile / the specified categorical profiles].</p>
+</blockquote>
+<p>When reporting AUC, specify the descriptor, integration bounds, time unit, and fitted profile. For <strong>Rank (%)</strong>, state which entries were eligible to set the maximum AUC. If rank intervals compare separate model setups, report that the simulations assumed independence between those fits. See <a href="./methods/critical-points.html#integral-descriptors">Integral descriptors</a> for the ranking and simulation rules.</p>
+<blockquote class="blockquote">
+<p>The [growth function / squared rate / weighted squared rate] was integrated from [lower bound] to [upper bound] on the [time unit] scale for [profile]. Approximate pointwise 95% confidence intervals were obtained from [number] coefficient draws.</p>
 </blockquote>
 </section>
 <section id="tables" class="level2" data-number="17.8">
