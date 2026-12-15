@@ -58,6 +58,8 @@ may be fitted simultaneously.
 
 A parameter with no assigned predictors is represented by an intercept-only formula.
 
+In the R interface, specify one record per parameter. For example, `fixedTerms = list(list(param = "A", terms = list(list("treatment"))))` assigns `treatment` to `A`.
+
 ## Parameter transformations
 
 Positive parameters are fitted on transformed scales.
@@ -101,15 +103,9 @@ Empty factor combinations, redundant interactions, or perfectly collinear predic
 
 ## Natural-scale parameter profiles
 
-The model is fitted on its estimation scale, but the parameter table reports values on the natural growth-parameter scale.
+**Model Parameters** reports estimates, standard errors and confidence intervals on the natural growth-parameter scale. Each parameter uses the settings from the fitted profiles that enter its calculation. For a derived parameter such as $W_0$ or $T_{i,2}$, this includes the predictors for all of its components.
 
-For categorical predictors, the first observed factor level is used as the reference level.
-
-For continuous predictors, the reference profile is evaluated at zero.
-
-Rows corresponding to continuous effects represent the parameter profile at a predictor value of one relative to the zero reference profile.
-
-For interactions, the reported natural-scale parameter value includes the associated main-effect and interaction contributions required by that predictor profile.
+PGM uses categorical combinations observed in the data for each fit and evaluates numeric predictors at their fitted-data medians. The curves use the complete combination of predictors. Each parameter table uses the distinct designs for that parameter, so predictors assigned only to other parameters do not multiply its rows.
 
 ## Standard errors
 
@@ -155,14 +151,10 @@ These intervals are asymptotic approximations and may be unreliable when:
 - the fixed-effects design is nearly singular;
 - the fitted model is numerically unstable.
 
-## Fixed-effect p-values
+## Parameter contrasts
 
-When fixed effects are present, PGM reports coefficient-level p-values obtained from the fitted NLS/GNLS/NLME model on the model estimation scale.
+**Parameter Contrasts** tests all pairs of distinct profiles for each parameter on the natural scale. For example, if treatment and sex enter `A` and only sex enters `K`, the table uses joint treatment and sex profiles for `A` and sex profiles for `K`.
 
-These are tests of individual model coefficients.
+Each row reports Profile 1 minus Profile 2 and a two-sided Wald test of zero difference. PGM applies the delta method to the gradient of the difference and the joint covariance of all fitted fixed coefficients. This includes covariance between the two profiles and uncertainty from each component of a derived parameter.
 
-They are not automatically omnibus tests of an entire multi-level factor or interaction term.
-
-For categorical predictors, coefficients are interpreted relative to the reference level.
-
-For interactions, the reported p-value corresponds to the relevant interaction coefficient on the estimation scale.
+Holm is the default adjustment. Bonferroni and None are also available. Each adjustment applies to the distinct pairs for a single parameter and setup. The table reports the standard error and the p-value for the selected method. Significance symbols next to the parameter name use that same p-value.

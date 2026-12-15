@@ -62,7 +62,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             aucFixedEffects = FALSE,
             aucCI = FALSE,
             aucCISamples = 200,
-            aucRank = FALSE, ...) {
+            aucRank = FALSE,
+            parameterContrasts = FALSE,
+            parameterAdjustment = "holm", ...) {
 
             super$initialize(
                 package="PGM",
@@ -215,7 +217,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "aicc",
                     "bic",
                     "r2",
-                    "r2adj"),
+                    "r2adj",
+                    "lrt"),
                 default=NULL)
             private$..errorMetrics <- jmvcore::OptionNMXList$new(
                 "errorMetrics",
@@ -460,6 +463,18 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 "aucRank",
                 aucRank,
                 default=FALSE)
+            private$..parameterContrasts <- jmvcore::OptionBool$new(
+                "parameterContrasts",
+                parameterContrasts,
+                default=FALSE)
+            private$..parameterAdjustment <- jmvcore::OptionList$new(
+                "parameterAdjustment",
+                parameterAdjustment,
+                options=list(
+                    "none",
+                    "holm",
+                    "bonferroni"),
+                default="holm")
 
             self$.addOption(private$..deps)
             self$.addOption(private$..time)
@@ -510,6 +525,8 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$.addOption(private$..aucCI)
             self$.addOption(private$..aucCISamples)
             self$.addOption(private$..aucRank)
+            self$.addOption(private$..parameterContrasts)
+            self$.addOption(private$..parameterAdjustment)
         }),
     active = list(
         deps = function() private$..deps$value,
@@ -560,7 +577,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         aucFixedEffects = function() private$..aucFixedEffects$value,
         aucCI = function() private$..aucCI$value,
         aucCISamples = function() private$..aucCISamples$value,
-        aucRank = function() private$..aucRank$value),
+        aucRank = function() private$..aucRank$value,
+        parameterContrasts = function() private$..parameterContrasts$value,
+        parameterAdjustment = function() private$..parameterAdjustment$value),
     private = list(
         ..deps = NA,
         ..time = NA,
@@ -610,7 +629,9 @@ gcurveOptions <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         ..aucFixedEffects = NA,
         ..aucCI = NA,
         ..aucCISamples = NA,
-        ..aucRank = NA)
+        ..aucRank = NA,
+        ..parameterContrasts = NA,
+        ..parameterAdjustment = NA)
 )
 
 gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
@@ -619,6 +640,7 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
     active = list(
         documentation = function() private$.items[["documentation"]],
         parTable = function() private$.items[["parTable"]],
+        parameterContrastTable = function() private$.items[["parameterContrastTable"]],
         randomTable = function() private$.items[["randomTable"]],
         estTable = function() private$.items[["estTable"]],
         modelEval = function() private$.items[["modelEval"]],
@@ -677,15 +699,57 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     list(
                         `name`="Upper", 
                         `type`="number", 
-                        `superTitle`="95% Confidence Interval"),
+                        `superTitle`="95% Confidence Interval")),
+                refs=list(
+                    "pgm",
+                    "richards")))
+            self$add(jmvcore::Table$new(
+                options=options,
+                name="parameterContrastTable",
+                title="Parameter Contrasts",
+                visible=FALSE,
+                clearWith=list(
+                    "deps",
+                    "time",
+                    "corrGroups",
+                    "modelParam",
+                    "modelPhase",
+                    "modeling",
+                    "fixedTerms",
+                    "randomGroups",
+                    "fixedTerms2",
+                    "randomGroups2",
+                    "parameterContrasts",
+                    "parameterAdjustment"),
+                columns=list(
+                    list(
+                        `name`="var", 
+                        `title`="", 
+                        `type`="text"),
+                    list(
+                        `name`="Parameter", 
+                        `type`="text"),
+                    list(
+                        `name`="Profile1", 
+                        `title`="Profile 1", 
+                        `type`="text"),
+                    list(
+                        `name`="Profile2", 
+                        `title`="Profile 2", 
+                        `type`="text"),
+                    list(
+                        `name`="Difference", 
+                        `type`="number"),
+                    list(
+                        `name`="SE", 
+                        `type`="number"),
                     list(
                         `name`="p", 
                         `title`="p-value", 
                         `type`="number", 
                         `format`="zto,pvalue")),
                 refs=list(
-                    "pgm",
-                    "richards")))
+                    "pgm")))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="randomTable",
@@ -810,7 +874,32 @@ gcurveResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                                     `name`="r2adj", 
                                     `title`="Adjusted R\u00B2", 
                                     `type`="number", 
-                                    `visible`="(gofMetrics:r2adj)")),
+                                    `visible`="(gofMetrics:r2adj)"),
+                                list(
+                                    `name`="logLik", 
+                                    `title`="LogLik", 
+                                    `type`="number", 
+                                    `superTitle`="Likelihood Ratio Test", 
+                                    `visible`="(gofMetrics:lrt)"),
+                                list(
+                                    `name`="LR", 
+                                    `title`="LR \u03C7\u00B2", 
+                                    `type`="number", 
+                                    `superTitle`="Likelihood Ratio Test", 
+                                    `visible`="(gofMetrics:lrt)"),
+                                list(
+                                    `name`="df", 
+                                    `title`="df", 
+                                    `type`="integer", 
+                                    `superTitle`="Likelihood Ratio Test", 
+                                    `visible`="(gofMetrics:lrt)"),
+                                list(
+                                    `name`="p", 
+                                    `title`="p-value", 
+                                    `type`="number", 
+                                    `format`="zto,pvalue", 
+                                    `superTitle`="Likelihood Ratio Test", 
+                                    `visible`="(gofMetrics:lrt)")),
                             refs=list(
                                 "pgm")))
                         self$add(jmvcore::Table$new(
@@ -1180,7 +1269,7 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "PGM",
                 name = "gcurve",
-                version = c(0,11,3),
+                version = c(0,11,4),
                 options = options,
                 results = gcurveResults$new(options=options),
                 data = data,
@@ -1230,15 +1319,18 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #' @param duplicateSetup an action to duplicate the selected model setup with
 #'   the same  variable in UI.
 #' @param removeSetup an action to remove the selected model setup in UI.
-#' @param fixedTerms fixed-effect terms assigned by parameter name. For
-#'   Double, use A1, K1, d1, A2, K2, d2 and either Ti1/Ti2 or W0/deltaTi. Terms
-#'   for Ti2 act on the positive interval between phases. Second-phase terms can
-#'   also be supplied in \code{fixedTerms2}.
+#' @param fixedTerms a list of records with \code{param} and \code{terms}
+#'   entries, for example \code{list(list(param = "A", terms =
+#'   list(list("treatment"))))}. For Double, use A1, K1, d1, A2, K2, d2 and
+#'   either Ti1/Ti2 or W0/deltaTi. Terms for Ti2 act on the positive interval
+#'   between phases. Second-phase terms can also be supplied in
+#'   \code{fixedTerms2}.
 #' @param randomGroups random-effects grouping terms assigned by parameter
 #'   name, as for \code{fixedTerms}. Second-phase groups can also be supplied in
 #'   \code{randomGroups2}.
 #' @param gofMetrics one or more of \code{'aic'}, \code{'aicc'}, \code{'bic'},
-#'   \code{'r2'}, or \code{'r2adj'}
+#'   \code{'r2adj'}, or \code{'lrt'}. Existing analyses and R calls may also use
+#'   \code{'r2'}.
 #' @param errorMetrics one or more of \code{'rmse'}, \code{'mae'},
 #'   \code{'medae'}, \code{'smape'}, or \code{'rrmse'}
 #' @param iPoints \code{TRUE} or \code{FALSE} (default), provide the
@@ -1297,26 +1389,31 @@ gcurveBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   model, by parameter name.
 #' @param randomGroups2 random-effects grouping terms for the second phase of
 #'   a Double model, by parameter name.
-#' @param fixedEffectCurves \code{TRUE} or \code{FALSE} (default), plot
-#'   categorical fixed-effect profiles in the active growth plots
+#' @param fixedEffectCurves \code{TRUE} or \code{FALSE} (default), plot the
+#'   fitted profiles in the active growth plots
 #' @param critPointCI \code{TRUE} or \code{FALSE} (default), report
 #'   approximate 95\% intervals for critical points
 #' @param critPointCISamples an integer between 200 and 2000 (default: 200),
 #'   number of coefficient draws for critical-point intervals
 #' @param critPointFixedEffects \code{TRUE} or \code{FALSE} (default), report
-#'   selected critical points by categorical fixed-effect profile
+#'   selected critical points by fitted profile
 #' @param aucFixedEffects \code{TRUE} or \code{FALSE} (default), report
-#'   selected AUCs by categorical fixed-effect profile
+#'   selected AUCs by fitted profile
 #' @param aucCI \code{TRUE} or \code{FALSE} (default), report approximate 95\%
 #'   intervals for AUCs and relative ranks
 #' @param aucCISamples an integer between 200 and 2000 (default: 200), number
 #'   of coefficient draws for AUC and rank intervals
 #' @param aucRank \code{TRUE} or \code{FALSE} (default), report AUC relative
 #'   to the largest comparable AUC as a percentage
+#' @param parameterContrasts \code{TRUE} or \code{FALSE} (default), compare
+#'   all pairs of distinct profiles for each fitted parameter.
+#' @param parameterAdjustment \code{'none'}, \code{'holm'} (default) or
+#'   \code{'bonferroni'}, adjustment within each setup and parameter.
 #' @return A results object containing:
 #' \tabular{llllll}{
 #'   \code{results$documentation} \tab \tab \tab \tab \tab a html \cr
 #'   \code{results$parTable} \tab \tab \tab \tab \tab a table containing models parameters estimation \cr
+#'   \code{results$parameterContrastTable} \tab \tab \tab \tab \tab fitted parameter differences between fixed-effect profiles \cr
 #'   \code{results$randomTable} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$estTable} \tab \tab \tab \tab \tab a table containing information about estimation methods \cr
 #'   \code{results$modelEval$gofTable} \tab \tab \tab \tab \tab a table containing GoF metrics \cr
@@ -1395,7 +1492,9 @@ gcurve <- function(
     aucFixedEffects = FALSE,
     aucCI = FALSE,
     aucCISamples = 200,
-    aucRank = FALSE) {
+    aucRank = FALSE,
+    parameterContrasts = FALSE,
+    parameterAdjustment = "holm") {
 
     if ( ! requireNamespace("jmvcore", quietly=TRUE))
         stop("gcurve requires jmvcore to be installed (restart may be required)")
@@ -1461,7 +1560,9 @@ gcurve <- function(
         aucFixedEffects = aucFixedEffects,
         aucCI = aucCI,
         aucCISamples = aucCISamples,
-        aucRank = aucRank)
+        aucRank = aucRank,
+        parameterContrasts = parameterContrasts,
+        parameterAdjustment = parameterAdjustment)
 
     analysis <- gcurveClass$new(
         options = options,

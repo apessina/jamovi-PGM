@@ -50,6 +50,8 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         corrGroups <- op$corrGroups
         cpTables <- pgm_critical_tables(results, op)
         aucRequested <- length(op$aucFunction) > 0L
+        lrtRequested <- "lrt" %in% op$gofMetrics
+        gofTable <- results$modelEval$gofTable
         
         ## Get required data
         if (length(deps) == 0L || length(time) == 0L)
@@ -62,9 +64,15 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         }
         
         phases <- if (op$modelPhase == "double") 2L else 1L
-        for (table in c(cpTables, list(results$aucTable))) {
+        for (table in c(cpTables, list(results$aucTable, results$parameterContrastTable, results$parTable))) {
           table$deleteRows()
           for (key in names(table$notes)) table$setNote(key, NULL)
+        }
+        results$parameterContrastTable$setVisible(FALSE)
+        for (key in names(gofTable$notes)) gofTable$setNote(key, NULL)
+        if (lrtRequested) {
+          gofTable$setNote("lrtMethod", paste("Each setup is compared with the preceding setup for the same response.",
+            "The test requires nested models fitted to the same observations."), init = FALSE)
         }
         fixedTermBlocks <- pgm_effect_terms(op$fixedTerms, op$fixedTerms2, op$modelParam, phases)
         randomGroupBlocks <- pgm_effect_terms(op$randomGroups, op$randomGroups2, op$modelParam, phases)
@@ -96,6 +104,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         cpScopes <- character()
         results$growthPlot$clear()
         aucRows <- list()
+        previousFits <- list()
         equations <- list()
         
         ## Modeling Setup Array
@@ -114,9 +123,6 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           ## Build composite dep: Setup label for results output
           depSetupLabel <- paste0(dep,": ",setupLabel)
           
-          ## Convert dep to appropriate data type
-          data[[dep]] <- jmvcore::toNumeric(data[[dep]])  
-          
           ## Select active terms before dropping observations for missing predictors
           fixA <- !is.null(ur_fixed_asymptote(setup$fixValue))
           meta <- ur_parameter_spec(model, op$modelParam, phases, fixA)
@@ -125,7 +131,10 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           fixedTerms <- unique(unlist(fixedByParam, use.names = FALSE))
           randomGroups <- unique(unlist(randomByParam, use.names = FALSE))
           varsFit <- unique(c(time, dep, corrGroups, fixedTerms, randomGroups))
-          datacln <- na.omit(data[, varsFit, drop = FALSE])
+          modelData <- data[, varsFit, drop = FALSE]
+          modelData[[dep]] <- jmvcore::toNumeric(modelData[[dep]])
+          fitRows <- which(stats::complete.cases(modelData))
+          datacln <- modelData[fitRows, , drop = FALSE]
           
           ## Clean data vectors
           xraw <- datacln[[time]]
@@ -159,10 +168,8 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           )
           
           ## Fit data -----
-          fitData <- data.frame(
-            t = as.numeric(xraw),
-            y = as.numeric(yraw)
-          )
+          axisNames <- tail(make.unique(c(unique(c(corrGroups, randomGroups, fixedTerms)), "t", "y")), 2L)
+          fitData <- setNames(data.frame(as.numeric(xraw), as.numeric(yraw)), axisNames)
           
           ### Grouping variables
           groupVars <- unique(c(corrGroups, randomGroups))
@@ -181,7 +188,8 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             fixedTerms = fixedByParam,
             randomTerms = randomByParam,
             evartype = evartype,
-            ecortype = ecortype
+            ecortype = ecortype,
+            axisNames = axisNames
           )
 
           
@@ -222,7 +230,7 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           
           ## Separate fits use different draws for the AUC comparison.
           seed <- if (op$aucCI && aucRequested) 2717L + setupIndex else 2718L
-          profiles <- evaluate_curve_profiles(op, tnew, setup, fittedmodel, fittedpar, mspec,
+          profiles <- evaluate_curve_profiles(op, tnew, setup, fittedpar, mspec,
             function() private$.checkpoint(flush = FALSE), seed)
             
           
@@ -244,29 +252,22 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             )
           }
           
-          # Parameters info
-          if (op$parTables) {
-            note <- NULL
-            if (any(lengths(fittedmodel$fixedTerms) > 0L))
-              note <- paste0(
-                "p-values are obtained on model estimation scale; ",
-                "factor levels test contrast against reference level."
-              )
-            if (phases == 2L && fixA) {
-              derived <- sprintf("A2 = %.5g at the reference profile (fixed final asymptote).", fittedpar$beta[["A2"]])
-              note <- paste(c(note, derived), collapse = " ")
-            }
-            if (phases == 2L && op$modelParam == "Ti" &&
-                (length(fixedByParam$logDeltaTi) || length(randomByParam$logDeltaTi)))
-              note <- paste(c(note, "Terms assigned to Ti2 act on the interval between phases."), collapse = " ")
-            
-            populate_ptable(
-              table = results$parTable,
-              setup = setupId,
-              label = depSetupLabel,
-              pardf = fittedpar$pardf,
-              note = note
-            )
+          ## Parameter estimates and comparisons share the same fitted profiles.
+          if (op$parTables || op$parameterContrasts) {
+            parameters <- parameter_results(fittedpar, mspec, op$parTables, op$parameterContrasts, op$parameterAdjustment)
+            note <- c(
+              if (isTRUE(attr(fittedpar$profiles, "extrapolated")))
+                "Some covariate settings are outside the observed range for their categorical profile.",
+              if (is.null(fittedpar$covmAll)) "The fitted coefficient covariance matrix is unavailable or invalid.",
+              if (phases == 2L && op$modelParam == "Ti" &&
+                  (length(fixedByParam$logDeltaTi) || length(randomByParam$logDeltaTi)))
+                "Terms assigned to Ti2 act on the interval between phases.")
+            note <- if (length(note)) paste(note, collapse = " ")
+            if (op$parTables)
+              populate_ptable(results$parTable, setupId, depSetupLabel, parameters$estimates, note)
+            if (length(parameters$contrasts))
+              populate_parameter_contrasts(results$parameterContrastTable, setupId, depSetupLabel,
+                parameters$contrasts, op$parameterAdjustment)
           }
           
           if (op$parTables && !is.null(fittedrandom) && nrow(fittedrandom) > 0L) {
@@ -280,12 +281,20 @@ gcurveClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
           }
           
           # Goodness of Fit metrics
-          if (any(!is.na(unlist(fittedeval$gof)))) {
+          lrt <- NULL
+          if (lrtRequested) {
+            current <- lrt_setup(setup, fittedmodel, fitRows, phases)
+            lrt <- setup_lrt(previousFits[[dep]], current)
+            previousFits[[dep]] <- current
+          }
+          if (lrtRequested || any(!is.na(unlist(fittedeval$gof)))) {
             populate_goftable(
-              table   = results$modelEval$gofTable,
+              table   = gofTable,
               setup   = setupId,
               label   = depSetupLabel,
-              metrics = fittedeval$gof
+              metrics = fittedeval$gof,
+              lrt = lrt,
+              note = lrt$note
             )
           }
           

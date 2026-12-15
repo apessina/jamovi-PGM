@@ -125,11 +125,13 @@ The same fixed-effect specification is applied to each model setup in which the 
 
 In **Plot**, select **Fixed-effect curves** with **Growth curve plot**, **Comparison plot**, or both. The individual plots show one fitted curve per displayed profile. The comparison overlays those curves in one plot.
 
-For a categorical interaction, PGM plots each combination of levels observed in the data used to fit that setup. A `year:sex` interaction yields profiles such as `[year = 2005, sex = Male]`. The same year and sex are used for every parameter in that curve. For example, `A` can include the interaction, `K` can combine the two main effects, and `Ti` can vary with sex.
+PGM plots the joint categorical combinations observed in the fitted data, including combinations of additive predictors. For example, `[year = 2005, sex = Male]` uses those settings throughout the model. Numeric predictors use their fitted-data medians. Mixed-effects curves use the fixed coefficients.
 
-Each categorical factor outside those interactions has one curve per observed level. Predictors outside the displayed profile are held at their fitted reference level for factors or at zero for continuous predictors. Mixed-effects curves use the fixed coefficients. A setup without a categorical fixed effect shows its fitted curve.
+When **Data points** is selected, each plot shows the observations matching the displayed categorical levels. The **Fixed-effect profiles** options for critical points and AUC use the same profile settings as the curves.
 
-When **Data points** is selected, each individual plot shows the observations matching its displayed levels. Critical points marked on a profile curve are calculated from that curve. The **Fixed-effect profiles** options for critical points and AUC use these same profiles.
+### Parameter contrasts
+
+Select **Parameter contrasts** in **Fixed Effects** to compare all pairs of distinct profiles for each parameter. **Adjustment** offers Holm (default), Bonferroni and None. The p-value column and significance symbols reflect the selected method.
 
 ## Random Effects
 
@@ -187,13 +189,13 @@ The final estimator then depends on the requested model:
 
 Select the points to report in **Critical Points**. Each located point has a row for its time and a row for its fitted response. Points used internally to locate another point appear only when selected. Double groups the results by phase.
 
-Select **Fixed-effect profiles** to report the points for the categorical profiles. The **Profile** column identifies the factor levels or observed interaction combinations used to evaluate the curve.
+Select **Fixed-effect profiles** to report the points for the fitted profiles. The **Profile** column identifies the settings used to evaluate the curve.
 
 Under **Uncertainty**, select **Confidence intervals** to add approximate 95% limits and the number of simulations that identified each point. **Coefficient draws** accepts 200 to 2,000 draws per fitted model and defaults to 200. See [Critical Points](methods/critical-points.qmd#uncertainty) for the calculation and interpretation.
 
 ## Area under the curve
 
-Select one or more descriptors under **Area Under the Curve**. Use **Integration Interval** to set common bounds for comparisons. The bounds used are shown in a table note. Select **Fixed-effect profiles** to report each descriptor by categorical profile. **Rank (%)** is off by default. Select it to add relative ranks. **Confidence intervals** adds approximate 95% limits for the AUC and any requested ranks. **Coefficient draws** defaults to 200 and accepts integers from 200 to 2,000. See [Integral descriptors](methods/critical-points.qmd#integral-descriptors) for the definition of the rank.
+Select one or more descriptors under **Area Under the Curve**. Use **Integration Interval** to set common bounds for comparisons. The bounds used are shown in a table note. Select **Fixed-effect profiles** to report each descriptor by fitted profile. **Rank (%)** is off by default. Select it to add relative ranks. **Confidence intervals** adds approximate 95% limits for the AUC and any requested ranks. **Coefficient draws** defaults to 200 and accepts integers from 200 to 2,000. See [Integral descriptors](methods/critical-points.qmd#integral-descriptors) for the definition of the rank.
 
 ## Recommended workflow
 
@@ -225,3 +227,5 @@ This can be used to compare:
 Fixed Effects, Random Effects, Correlation Groups, and the selected `Ti`/`W0` parameterization are analysis-level specifications and apply to all compatible setups.
 
 Formal comparisons require the same response observations and compatible likelihood definitions.
+
+Select **Likelihood Ratio Test** under **Model Evaluation → Goodness of Fit** to test nested setups. Place the reduced setup immediately before the complete setup for the same response. See [Model Evaluation](methods/model-evaluation.qmd#likelihood-ratio-test) for the supported comparisons.

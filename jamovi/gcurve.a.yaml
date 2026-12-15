@@ -3,7 +3,7 @@ name:  gcurve
 title: Growth Curve Modeling
 menuGroup: Growth
 menuTitle: Curve Modeling
-version: '0.11.3'
+version: '0.11.4'
 jas: '1.2'
 
 description:
@@ -236,7 +236,9 @@ options:
             define the fixed-effect terms assigned to each estimated growth
             parameter. Main effects and interaction terms are supported.
           R: >
-            fixed-effect terms assigned by parameter name. For Double, use
+            a list of records with `param` and `terms` entries, for example
+            `list(list(param = "A", terms = list(list("treatment"))))`.
+            For Double, use
             A1, K1, d1, A2, K2, d2 and either Ti1/Ti2 or W0/deltaTi.
             Terms for Ti2 act on the positive interval between phases.
             Second-phase terms can also be supplied in `fixedTerms2`.
@@ -266,15 +268,18 @@ options:
         - name: bic
           title: BIC
         - name: r2
-          title: R²  
+          title: R²
         - name: r2adj
           title: Adjusted R²
+        - name: lrt
+          title: Likelihood Ratio Test
       default: null
       description:
           ui: >
             provide goodness of fit metrics for each model setup.
           R: >
-            one or more of `'aic'`, `'aicc'`, `'bic'`, `'r2'`, or `'r2adj'`
+            one or more of `'aic'`, `'aicc'`, `'bic'`, `'r2adj'`, or `'lrt'`.
+            Existing analyses and R calls may also use `'r2'`.
 
     - name: errorMetrics
       title: Error Metrics
@@ -715,9 +720,9 @@ options:
       default: false
       description:
           ui: >
-            plot observed combinations for categorical interactions and individual levels for other factors.
+            plot fitted profiles for observed combinations of categorical predictors with numeric predictors at their medians.
           R: >
-            `TRUE` or `FALSE` (default), plot categorical fixed-effect profiles in the active growth plots
+            `TRUE` or `FALSE` (default), plot the fitted profiles in the active growth plots
 
     - name: critPointCI
       title: Confidence intervals
@@ -747,7 +752,7 @@ options:
       default: false
       description:
           R: >
-            `TRUE` or `FALSE` (default), report selected critical points by categorical fixed-effect profile
+            `TRUE` or `FALSE` (default), report selected critical points by fitted profile
 
     - name: aucFixedEffects
       title: Fixed-effect profiles
@@ -755,7 +760,7 @@ options:
       default: false
       description:
           R: >
-            `TRUE` or `FALSE` (default), report selected AUCs by categorical fixed-effect profile
+            `TRUE` or `FALSE` (default), report selected AUCs by fitted profile
 
     - name: aucCI
       title: Confidence intervals
@@ -782,5 +787,30 @@ options:
       description:
           R: >
             `TRUE` or `FALSE` (default), report AUC relative to the largest comparable AUC as a percentage
+
+    - name: parameterContrasts
+      title: Parameter contrasts
+      type: Bool
+      default: false
+      description:
+          ui: >
+            compare all pairs of distinct profiles for each fitted parameter.
+          R: >
+            `TRUE` or `FALSE` (default), compare all pairs of distinct profiles for each fitted parameter.
+
+    - name: parameterAdjustment
+      title: Adjustment
+      type: List
+      options:
+        - name: none
+          title: None
+        - name: holm
+          title: Holm
+        - name: bonferroni
+          title: Bonferroni
+      default: holm
+      description:
+          R: >
+            `'none'`, `'holm'` (default) or `'bonferroni'`, adjustment within each setup and parameter.
 
 ...

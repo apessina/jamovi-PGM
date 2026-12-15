@@ -8,9 +8,11 @@ prepare_growth_plots <- function(op, results, setup, label, t, samples, data, pr
     profile <- profiles[[i]]
     plotLabel <- label
     plotSamples <- samples
-    if (length(profile$settings)) {
-      observed <- Reduce(`&`, lapply(names(profile$settings), function(v) data[[v]] == profile$settings[[v]]))
-      plotSamples <- list(x = data$t[observed], y = data$y[observed])
+    if (op$fixedEffectCurves && length(profile$settings)) {
+      if (length(profile$categories)) {
+        observed <- Reduce(`&`, lapply(names(profile$categories), function(v) data[[v]] == profile$categories[[v]]))
+        plotSamples <- list(x = samples$x[observed], y = samples$y[observed])
+      }
       plotLabel <- paste0(label, " [", profile$name, "]")
     }
     ## Keep identifiers distinct even when labels or factor levels contain punctuation.

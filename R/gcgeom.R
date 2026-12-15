@@ -440,6 +440,26 @@ auc_interval <- function(op, t) {
 }
 
 
+## Show shared bounds once and identify the setups when bounds differ.
+add_auc_interval_notes <- function(table, rows, time) {
+  intervals <- unique(lapply(rows, `[[`, "interval"))
+  for (i in seq_along(intervals)) {
+    interval <- intervals[[i]]
+    bounds <- format(unlist(interval, use.names = FALSE), digits = 15L, trim = TRUE)
+    note <- sprintf("Integration interval (%s) from %s to %s.", time, bounds[1L], bounds[2L])
+    key <- paste0("aucInterval", i)
+    if (length(intervals) == 1L) {
+      table$setNote(key, note, init = FALSE)
+    } else {
+      selected <- Filter(function(row) identical(row$interval, interval), rows)
+      labels <- unique(vapply(selected, `[[`, character(1L), "label"))
+      add_note(key, paste(labels, collapse = ", "), note, table)
+    }
+  }
+}
+
+
+##
 compute_auc <- function(
     op,
     t,
@@ -479,4 +499,115 @@ compute_auc <- function(
     metrics = list(aucGf = aucGf, aucSgr = aucSgr, aucGfSgr = aucGfSgr),
     note = if (length(notes)) paste(unique(notes), collapse = " ") else NULL
   )
+}
+
+
+# AUC output and relative ranks.
+auc_result_rows <- function(op, profiles, setup, label) {
+  metrics <- c(growthFunction = "aucGf", squaredRate = "aucSgr", gfSquaredRate = "aucGfSgr")
+  selected <- unname(metrics[names(metrics) %in% op$aucFunction])
+  rows <- lapply(profiles, function(profile) lapply(selected, function(metric) {
+    auc <- profile$auc
+    list(id = paste0(profile$id, "_", metric), profileId = profile$id, setup = setup$setupId, response = setup$var,
+         label = label, profile = profile$name, metric = metric, interval = auc$interval,
+         estimate = auc$metrics[[metric]], draws = if (!is.null(auc$draws)) auc$draws[metric, ], note = auc$note)
+  }))
+  unlist(rows, recursive = FALSE, use.names = FALSE)
+}
+
+
+## Rank each descriptor against the largest comparable AUC.
+rank_auc_profiles <- function(rows, ci) {
+  response <- vapply(rows, `[[`, character(1L), "response")
+  metric <- vapply(rows, `[[`, character(1L), "metric")
+  lower <- vapply(rows, function(row) row$interval$aucLower, numeric(1L))
+  upper <- vapply(rows, function(row) row$interval$aucUpper, numeric(1L))
+  key <- interaction(response, metric, match(lower, unique(lower)), match(upper, unique(upper)), drop = TRUE)
+  estimates <- vapply(rows, `[[`, numeric(1L), "estimate")
+  betweenFits <- FALSE
+  for (group in split(seq_along(rows), key)) {
+    group <- group[is.finite(estimates[group])]
+    if (!length(group) || max(estimates[group]) <= 0) next
+    ranks <- 100 * (estimates[group] / max(estimates[group]))
+    rankDraws <- NULL
+    if (ci) {
+      fits <- vapply(rows[group], `[[`, character(1L), "setup")
+      draws <- lapply(rows[group], `[[`, "draws")
+      if (all(lengths(draws) > 0L)) {
+        betweenFits <- betweenFits || length(unique(fits)) > 1L
+        draws <- do.call(rbind, draws)
+        complete <- colSums(is.finite(draws)) == nrow(draws)
+        maxima <- apply(draws, 2L, max)
+        valid <- complete & is.finite(maxima) & maxima > 0
+        rankDraws <- matrix(NA_real_, nrow(draws), ncol(draws))
+        if (any(valid)) rankDraws[, valid] <- 100 * sweep(draws[, valid, drop = FALSE], 2L, maxima[valid], "/")
+      }
+    }
+    for (j in seq_along(group)) {
+      rows[[group[j]]]$rank <- ranks[j]
+      if (!is.null(rankDraws)) rows[[group[j]]]$rankDraws <- rankDraws[j, ]
+    }
+  }
+  list(rows = rows, betweenFits = betweenFits)
+}
+
+
+# Fitted profiles used by the critical-point and AUC tables and the plots.
+evaluate_curve_profiles <- function(op, t, setup, fittedpar, mspec, checkpoint, seed) {
+  pointsRequested <- op$iPoints || any(lengths(list(op$lagPoints, op$ogfPoints, op$accPoints, op$asyPoints)) > 0L)
+  aucRequested <- length(op$aucFunction) > 0L
+  plotsRequested <- op$growthPlots || op$growthComparisonPlots
+  profiles <- fittedpar$profiles
+  select <- function(requested, byProfile) {
+    if (!requested) return(integer())
+    if (byProfile) seq_along(profiles) else 1L
+  }
+  pointRows <- select(pointsRequested, op$critPointFixedEffects)
+  aucRows <- select(aucRequested, op$aucFixedEffects)
+  plotRows <- select(plotsRequested, op$fixedEffectCurves)
+  active <- sort(unique(c(pointRows, aucRows, plotRows)))
+
+  criticalPoints <- if (mspec$phases == 2L) compute_double_critical_points else if (op$critPointCI)
+    function(op, t, Wderivs, thValue) compute_critical_points(op, t, Wderivs, thValue, refine = TRUE)
+  else compute_critical_points
+  interval <- if (aucRequested) auc_interval(op, t)
+  pointN <- aucN <- integer(length(profiles))
+  for (i in active) {
+    profile <- profiles[[i]]
+    profile$functions <- ur_derivative_functions(profile$beta, setup$model, op$modelParam, setup$fixValue, mspec$phases)
+    if (i %in% pointRows || (i %in% plotRows && "critPoints" %in% op$plotsElements))
+      profile$cp <- criticalPoints(op, t, profile$functions, op$thValue)
+    if (i %in% pointRows) {
+      profile$estimates <- critical_point_estimates(profile$cp, profile$functions)
+      if (op$critPointCI && nrow(profile$estimates)) pointN[i] <- op$critPointCISamples
+    }
+    if (i %in% aucRows) {
+      profile$auc <- compute_auc(op, t, profile$functions, interval)
+      if (op$aucCI && any(is.finite(unlist(profile$auc$metrics)))) aucN[i] <- op$aucCISamples
+    }
+    profile$id <- paste0(nchar(setup$setupId), "_", setup$setupId, "_", i)
+    if (i == 1L) profile$referenceId <- setup$setupId
+    profiles[[i]] <- profile
+  }
+
+  simulated <- which(pointN > 0L | aucN > 0L)
+  if (length(simulated)) {
+    ## Use the full joint draws if any fitted profile needs contrasts.
+    joint <- any(simulated > 1L)
+    beta <- if (joint) fittedpar$betaAll else fittedpar$betaTrans
+    covariance <- if (joint) fittedpar$covmAll else fittedpar$covmBase
+    draws <- critical_coefficient_draws(beta, covariance, max(pointN, aucN), seed)
+    for (i in simulated) {
+      profile <- profiles[[i]]
+      profileDraws <- draws
+      if (joint && !is.null(draws)) profileDraws <- profile$design %*% draws
+      values <- curve_descriptor_draws(op, t, profile$estimates, profile$auc, profileDraws,
+                                       mspec, setup, criticalPoints, checkpoint, pointN[i], aucN[i])
+      if (pointN[i] > 0L)
+        profile$intervals <- critical_point_intervals(profile$estimates, values$points, pointN[i])
+      if (aucN[i] > 0L) profile$auc$draws <- values$auc
+      profiles[[i]] <- profile
+    }
+  }
+  list(points = profiles[pointRows], auc = profiles[aucRows], plots = profiles[plotRows])
 }

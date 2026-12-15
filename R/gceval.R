@@ -2,114 +2,31 @@
 # functions for model evaluation in gccurve.b.R
 
 
-## Natural-scale parameter estimates and fixed-effect contrasts
-fitted_parameters <- function(
-    fit,
-    mspec,
-    fixedTerms,
-    data
-) {
-  
-  ## Fixed coefficients in estimation scale
-  betaTrans <- get_fixed_coef(fit)
-  
-  ## Covariance matrix in estimation scale
-  covmTrans <- get_fixed_vcov(fit = fit, betaTrans = betaTrans)
-  
-  ## Fixed-effects inference
-  infer <- get_fixed_inference(fit)
-  
-  ## Structural parameters present in this model
-  transPars <- names(fixedTerms)
-  
-  ## Natural names
-  naturalNames <- mspec$naturalNames
-  
-  ## Find intercept coefficient for each structural parameter
-  interceptNames <- setNames(
-    vapply(
-      transPars,
-      function(p) {
-        
-        if (p %in% names(betaTrans))
-          return(p)
-        
-        intercept <- paste0(p, ".(Intercept)")
-        
-        if (!intercept %in% names(betaTrans)) {
-          stop(
-            "Could not identify the intercept for parameter ",
-            p,
-            ".",
-            call. = FALSE
-          )
-        }
-        
-        intercept
-      },
-      character(1)
-    ),
-    transPars
-  )
-  
-  ## Reference-profile structural parameters
-  betaBase <- setNames(betaTrans[interceptNames], transPars)
-  covmBase <- covmTrans[interceptNames, interceptNames, drop = FALSE]
-  if (!is.null(covmBase)) dimnames(covmBase) <- list(transPars, transPars)
-  
-  ## Natural-scale reference parameters
-  betaHat <- mspec$backtransform(betaBase)
-  
-  ## 95% CI
-  crit <- stats::qnorm(0.975)
-  
-  ## Evaluation context for parameter-table helpers
-  evalContext <- list(
-    betaTrans = betaTrans,
-    covmTrans = covmTrans,
-    infer = infer,
-    mspec = mspec,
-    transPars = transPars,
-    interceptNames = interceptNames,
-    naturalNames = naturalNames,
-    fixedTerms = fixedTerms,
-    data = data,
-    crit = crit
-  )
-  
-  ## Build parameter table
-  rows <- list()
-  
-  for (p in transPars) {
-    
-    ## Reference parameter
-    rows[[length(rows) + 1L]] <- make_row(p = p, context = evalContext)
-    
-    ## Fixed-effect contrasts
-    prefix <- paste0(p, ".")
-    
-    effects <- names(betaTrans)[startsWith(names(betaTrans), prefix)]
-    
-    effects <- setdiff(effects, interceptNames[[p]])
-    
-    for (effect in effects) {
-      rows[[length(rows) + 1L]] <- make_row(p, effect, context = evalContext)
+## Fitted profiles and their common coefficient covariance
+fitted_parameters <- function(fit, mspec, fixedTerms, data) {
+  beta <- get_fixed_coef(fit)
+  covariance <- get_fixed_vcov(fit, beta)
+  if (!is.null(covariance)) {
+    if (any(!is.finite(covariance))) {
+      covariance <- NULL
+    } else {
+      covariance <- (covariance + t(covariance)) / 2
+      eigenvalues <- eigen(covariance, symmetric = TRUE, only.values = TRUE)$values
+      if (min(eigenvalues) < -max(abs(eigenvalues)) * sqrt(.Machine$double.eps))
+        covariance <- NULL
     }
   }
-  
-  pardf <- do.call(rbind, rows)
-  rownames(pardf) <- make.unique(pardf$Parameter)
-  pardf$Parameter <- NULL
-  
+
+  profiles <- fixed_effect_profiles(fixedTerms, data, beta, mspec)
+  ref <- profiles[[1L]]
   list(
-    pardf = pardf,
-    beta = betaHat,
-    betaTrans = betaBase,
-    covmBase = covmBase,
-    betaAll = betaTrans,
-    covmAll = covmTrans,
-    interceptNames = interceptNames,
-    nfixed = length(betaTrans)
+    profiles = profiles,
+    fixedTerms = fixedTerms,
+    betaTrans = ref$eta,
+    covmBase = if (!is.null(covariance)) ref$design %*% covariance %*% t(ref$design),
+    betaAll = beta,
+    covmAll = covariance,
+    nfixed = length(beta)
   )
 }
 
@@ -152,18 +69,10 @@ fittedmodel_evaluation <- function (
     SSt <- sum((yobs - mean(yobs))^2, na.rm = TRUE)
     SSe <- sum(res^2, na.rm = TRUE)
     
-    ## Descriptive goodness-of-fit
-    R2 <- 1 - SSe / SSt
-    
-    if ("r2adj" %in% op$gofMetrics) {
-      if (df2 > 0 && n > 1) {
-        R2adj <- 1 -
-          (SSe / df2) /
-          (SSt / (n - 1))
-      } else {
-        R2adj <- NA_real_
-      }
-    }
+    if ("r2" %in% op$gofMetrics)
+      R2 <- 1 - SSe / SSt
+    if (df2 > 0 && n > 1)
+      R2adj <- 1 - (SSe / df2) / (SSt / (n - 1))
     
   }
 
@@ -437,3 +346,43 @@ fitted_random_effects <- function(
   )
 }
 
+
+## Pointwise intervals for individual parameters on their appropriate scales.
+parameter_interval <- function(profile, parameter, components, se, covariance, mspec) {
+  estimate <- profile$beta[[parameter]]
+  if (!is.finite(se)) return(c(NA_real_, NA_real_))
+  z <- stats::qnorm(0.975) * c(-1, 1)
+  if (parameter == "W0" && estimate > 0) return(estimate * exp(z * se / estimate))
+  if (sum(components) != 1L || parameter == "Ti2") return(estimate + z * se)
+  L <- profile$design[components, , drop = FALSE]
+  etaSE <- sqrt(max(0, drop(L %*% covariance %*% t(L))))
+  limits <- vapply(z * etaSE, function(offset) {
+    eta <- profile$eta
+    eta[components] <- eta[components] + offset
+    mspec$backtransform(eta)[[parameter]]
+  }, numeric(1L))
+  sort(limits, na.last = TRUE)
+}
+
+
+##
+critical_point_intervals <- function(estimates, values, n) {
+  keys <- rownames(estimates)
+  result <- list(lower = matrix(NA_real_, nrow = length(keys), ncol = 2L, dimnames = list(keys, NULL)),
+                 identified = setNames(rep(NA_integer_, length(keys)), keys), n = n)
+  result$upper <- result$lower
+  if (is.null(values)) return(result)
+  for (j in seq_along(keys)) {
+    times <- values[j, 1L, ]
+    responses <- values[j, 2L, ]
+    valid <- is.finite(times) & is.finite(responses)
+    timeSummary <- simulation_summary(times, valid)
+    result$identified[j] <- timeSummary$identified
+    if (is.finite(estimates[j, "response"])) {
+      responseSummary <- simulation_summary(responses, valid)
+      result$lower[j, ] <- c(timeSummary$lower, responseSummary$lower)
+      result$upper[j, ] <- c(timeSummary$upper, responseSummary$upper)
+    }
+  }
+  result
+}

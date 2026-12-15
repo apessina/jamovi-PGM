@@ -21,39 +21,9 @@ This table should be consulted before reporting a model because the same growth 
 
 ## Parameter estimates
 
-The Model Parameters table reports growth parameters on their natural interpretation scale.
+**Model Parameters** reports estimates, standard errors and 95% confidence intervals on the natural scale. If the fitted value of a parameter varies with the profile settings, each profile is identified on its own row.
 
-When no fixed predictors are assigned to a parameter, the table contains its reference estimate.
-
-When fixed effects are present, additional rows represent natural-scale parameter profiles associated with the fitted model coefficients.
-
-For categorical predictors, the first observed level is used as the reference.
-
-For continuous predictors, the reference value is zero.
-
-For interaction coefficients, the displayed parameter profile incorporates the required main-effect and interaction contributions.
-
-Available columns include:
-
-- estimate;
-- standard error;
-- lower 95% confidence limit;
-- upper 95% confidence limit;
-- p-value for fixed-effect coefficient rows.
-
-## Interpretation of p-values
-
-The p-values reported in the parameter table are coefficient-level tests obtained on the model estimation scale.
-
-They should not be interpreted as tests of the natural-scale parameter estimate itself.
-
-Reference-profile rows do not receive a p-value.
-
-For a categorical predictor, a coefficient tests the corresponding contrast against its reference level.
-
-For an interaction, the p-value tests the associated interaction coefficient.
-
-For factors or interactions represented by several coefficients, these values are not equivalent to an omnibus test of the entire term.
+**Parameter Contrasts** reports pairwise differences and standard errors, with one p-value per contrast. The contrast subtracts **Profile 2** from **Profile 1**. The p-value comes from a two-sided Wald test and reflects the selected adjustment. See [Estimation](estimation.qmd#parameter-contrasts) for the calculation.
 
 ## Random Effects table
 
@@ -93,7 +63,7 @@ Lower AIC values indicate better expected predictive information performance amo
 
 The absolute AIC value is not interpreted independently.
 
-# Corrected Akaike information criterion
+### Corrected Akaike information criterion
 
 For finite samples, PGM calculates
 $$\mathrm{AIC}
@@ -103,32 +73,37 @@ $$\mathrm{AIC}
 
 AICc is unavailable when the sample size is not sufficiently larger than the parameter count.
 
-## Bayesian information criterion
+### Bayesian information criterion
 
 The Bayesian information criterion is
 $$-2\ell+k\log(n).$$
 
 BIC generally penalizes model complexity more strongly than AIC as the sample size increases.
 
-## Descriptive coefficient of determination
-
-PGM calculates
-$$1-
-\frac{\sum_i(y_i-\hat y_i)^2}
-{\sum_i(y_i-\bar y)^2}.$$
-
-This is a descriptive residual-based statistic on the response scale.
-
-For nonlinear mixed-effects models, it should not be described as the marginal or conditional $R^2$ commonly defined specifically for mixed models.
-
-## Adjusted descriptive coefficient of determination
+### Adjusted descriptive coefficient of determination
 
 PGM calculates an adjusted form based on residual degrees of freedom:
 $$1-
 \frac{\mathrm{SSE}/(n-p)}
 {\mathrm{SST}/(n-1)}.$$
 
-Its interpretation remains descriptive.
+This is a descriptive residual-based statistic on the response scale. For nonlinear mixed-effects models, it uses fitted values conditional on the estimated group effects.
+
+PGM continues to calculate unadjusted $R^2$ for analyses saved with that option and for R calls that include `gofMetrics = "r2"`.
+
+### Likelihood ratio test
+
+Select **Likelihood Ratio Test** under **Model Evaluation → Goodness of Fit** to display the maximized log-likelihood of every setup. The first setup for each response has no predecessor. Every subsequent setup is tested against the preceding setup for that response, even when setups for other responses appear between them in the list.
+
+Place the reduced model before the complete model. Both must converge and use maximum likelihood on exactly the same observations. For regular nested models the test statistic is $2(\ell_{\mathrm{complete}}-\ell_{\mathrm{reduced}})$. The reference chi-squared distribution uses the difference in the numbers of estimated likelihood parameters as its degrees of freedom.
+
+For comparisons between growth families, place the fixed-shape setup immediately before Richards for the same response. The supported orders are **Gompertz → Richards**, **Logistic → Richards**, and **von Bertalanffy → Richards**. The LRT tests whether freeing the shape parameter $d$ improves the fit. Two distinct fixed-shape families, such as Gompertz and Logistic, are nonnested. Use **AIC, AICc, or BIC** to compare them on the same observations.
+
+Other supported comparisons include adding **Power** or **Exponential** variance to a model with constant variance and adding **AR(1)** to independent errors. For single-phase curves, the asymptote can also be freed. Shared fixed-effect specifications and the random-effects structure must agree. The table gives a reason whenever a pair cannot be tested. Changes such as adding **CAR(1)**, adding **Constant + Power** variance, or changing random effects can require a different reference distribution.
+
+For example, the sequence **Power → Power + AR(1) → Exponential → Exponential + AR(1)** tests the addition of AR(1) in the second and fourth rows. Use AIC or BIC to compare Power with Exponential on the same observations.
+
+The LRT uses the fitted setups in the **Modeling** list. Setups share the selected fixed and random effects. Within each setup, the selected growth model determines which parameters those effects can apply to.
 
 ## Error metrics
 

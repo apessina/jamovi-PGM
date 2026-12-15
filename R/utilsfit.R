@@ -554,3 +554,57 @@ pgm_effect_terms <- function(first, second, parameterization, phases) {
 pgm_active_terms <- function(terms, naturalNames) {
   setNames(lapply(unname(naturalNames), function(p) terms[[p]]), names(naturalNames))
 }
+
+## Use one complete predictor grid for parameter estimates and fitted curves.
+profile_label <- function(settings) {
+  if (length(settings)) paste(names(settings), settings, sep=" = ", collapse=", ") else "Reference"
+}
+
+profile_grid <- function(data, variables) {
+  if (!length(variables)) return(list(rows = data[1L, FALSE, drop = FALSE]))
+  categorical <- variables[vapply(data[variables], is.factor, logical(1L))]
+  continuous <- setdiff(variables, categorical)
+  rows <- if (length(categorical)) unique(data[categorical]) else data[1L, FALSE, drop = FALSE]
+  if (length(categorical))
+    rows <- rows[do.call(order, unname(rev(as.list(rows)))), , drop = FALSE]
+  for (v in continuous) rows[[v]] <- stats::median(data[[v]])
+
+  extrapolated <- length(continuous) > 0L && any(vapply(seq_len(nrow(rows)), function(i) {
+    observed <- rep(TRUE, nrow(data))
+    for (v in categorical) observed <- observed & data[[v]] == rows[[v]][i]
+    any(vapply(continuous, function(v) {
+      limits <- range(data[[v]][observed])
+      rows[[v]][i] < limits[1L] || rows[[v]][i] > limits[2L]
+    }, logical(1L)))
+  }, logical(1L)))
+  list(rows = rows[variables], categorical = categorical, extrapolated = extrapolated)
+}
+
+fixed_effect_profiles <- function(fixedTerms, data, beta, mspec) {
+  parameters <- names(fixedTerms)
+  variables <- unique(unlist(fixedTerms, use.names = FALSE))
+  grid <- profile_grid(data, variables)
+  designs <- lapply(parameters, function(p) {
+    if (!length(fixedTerms[[p]]))
+      return(matrix(1, nrow(grid$rows), 1L, dimnames = list(NULL, p)))
+    terms <- stats::delete.response(stats::terms(pgm_fixed_formula(p, fixedTerms[[p]])))
+    contrasts <- attr(stats::model.matrix(terms, data), "contrasts")
+    design <- stats::model.matrix(terms, grid$rows, contrasts.arg = contrasts)
+    colnames(design) <- paste0(p, ".", colnames(design))
+    if (!all(colnames(design) %in% names(beta)))
+      stop("Fixed-effect design does not match fitted coefficients for parameter ", p, ".", call. = FALSE)
+    design
+  })
+  result <- lapply(seq_len(nrow(grid$rows)), function(i) {
+    M <- matrix(0, length(parameters), length(beta), dimnames = list(parameters, names(beta)))
+    for (j in seq_along(parameters)) M[j, colnames(designs[[j]])] <- designs[[j]][i, ]
+    eta <- drop(M %*% beta)
+    settings <- vapply(grid$rows, function(column) {
+      if (is.numeric(column)) format(column[i], digits = 15L, trim = TRUE) else as.character(column[i])
+    }, character(1L))
+    list(design = M, eta = eta, beta = mspec$backtransform(eta), settings = settings,
+         name = if (length(settings)) profile_label(settings), categories = settings[grid$categorical])
+  })
+  attr(result, "extrapolated") <- isTRUE(grid$extrapolated)
+  result
+}

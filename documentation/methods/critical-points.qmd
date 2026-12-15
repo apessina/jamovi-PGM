@@ -137,7 +137,7 @@ W(t)\left[W'(t)\right]^2dt.$$
 
 If a custom integration interval is not provided, the AUC will be calculated for the complete time vector provided.
 
-**Fixed-effect profiles** evaluates each selected descriptor on the same categorical profiles as the growth plots. The fitted time interval or the custom integration interval is shared by all profiles of a setup and appears in a table note. For Double, the integral uses the summed trajectory. The table reports one AUC row per descriptor and profile. **Rank (%)** adds a rank row for each AUC. The profile label appears once per block.
+**Fixed-effect profiles** evaluates each selected descriptor on the same fitted profiles as the growth plots. The fitted time interval or the custom integration interval is shared by all profiles of a setup and appears in a table note. For Double, the integral uses the summed trajectory. The table reports one AUC row per descriptor and profile. **Rank (%)** adds a rank row for each AUC. The setup label appears once per setup, and each profile label appears once within it.
 
 **Rank (%)** equals 100 times the AUC divided by the largest AUC among displayed entries with the same response, descriptor, and integration bounds. The largest estimate has rank 100%.
 
@@ -155,13 +155,13 @@ Consequently, their reported precision is affected by the numerical grid resolut
 
 ## Uncertainty
 
-The critical-point tables list each point in two rows, one for its time and one for its fitted response. Select **Confidence intervals** under **Critical Points → Uncertainty** to add approximate 95% limits and the number of simulations that identified the point. The default curve uses factors at their reference levels and continuous predictors at zero. **Fixed-effect profiles** evaluates the categorical profiles also used in the plots. In a mixed-effects model, individual random effects are set to zero.
+The critical-point tables list each point in two rows, one for its time and one for its fitted response. Select **Confidence intervals** under **Critical Points → Uncertainty** to add approximate 95% limits and the number of simulations that identified the point. The default curve uses the first observed categorical profile in factor-level order, with numeric predictors at their medians. **Fixed-effect profiles** evaluates the profiles also used in the plots. In a mixed-effects model, individual random effects are set to zero.
 
 The application to growth curves follows @lucio2021 in recalculating the critical points for each coefficient vector. Their study obtained those vectors by bootstrap refitting.
 
 **Coefficient draws** sets the number of coefficient vectors per model to an integer from 200 to 2,000 (default 200). More draws reduce Monte Carlo variability in the limits and take longer to compute. PGM draws the vectors from a multivariate normal distribution centered at the fitted estimates on the estimation scale [@greifer2024]. The fitted covariance preserves dependence between estimates. Each draw is transformed to the natural growth parameters, and its critical point is evaluated at $t_c$ with response $W(t_c)$. The 2.5th and 97.5th percentiles give the pointwise limits for each coordinate. In Single, the numerical search refines the locations selected on the grid when this option is enabled.
 
-When intervals are requested for categorical profiles, the model design maps the same simulated vector of fixed coefficients to the structural parameters of each profile. This propagates uncertainty in the intercepts, the categorical effects and interactions, and their covariances. The limits describe the fitted curve for each profile.
+When intervals are requested by profile, the model design maps the same simulated vector of fixed coefficients to the structural parameters of each profile. This propagates uncertainty in the intercepts, the categorical effects and interactions, and their covariances. The limits describe the fitted curve for each profile.
 
 In Double, the growth-rate peaks and their search regions are recalculated for each draw. The inflection for the total curve has its own identity, as do the two phase inflections. The tables report how many draws identified each point. Limits from incomplete identification are conditional on finding both coordinates, and PGM displays a dash for limits below 95% identification or otherwise unavailable. This cutoff flags unstable points. The intervals rely on the normal approximation for the fitted coefficients.
 

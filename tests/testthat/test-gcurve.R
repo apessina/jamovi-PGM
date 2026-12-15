@@ -528,7 +528,8 @@ test_that("fixed-effect curves show two level plots per setup and one shared com
   fixed <- list(list(param = "A", terms = list(list("treatment"))),
     list(param = "K", terms = list(list("treatment"))))
   args <- list(data = data, deps = c("weight", "size"), time = "time", modeling = setups, fixedTerms = fixed,
-    growthComparisonPlots = TRUE, growthPlots = TRUE, plotsElements = c("critPoints", "dataPoints"), iPoints = TRUE)
+    growthComparisonPlots = TRUE, growthPlots = TRUE, plotsElements = c("critPoints", "dataPoints"), iPoints = TRUE,
+    parameterContrasts = TRUE)
   base <- do.call(gcurve, args)
   results <- do.call(gcurve, c(args, list(fixedEffectCurves = TRUE)))
   plots <- results$growthPlot$items
@@ -544,9 +545,11 @@ test_that("fixed-effect curves show two level plots per setup and one shared com
   expect_equal(plots[[1L]]$state$curves$growth$y, base$growthPlot$items[[1L]]$state$curves$growth$y)
   expect_equal(plots[[2L]]$state$samples$y, data$weight[data$treatment == "B"])
   expect_equal(results$parTable$asDF, base$parTable$asDF)
-  pValues <- lapply(results$parTable$getColumn("p")$cells, function(cell) cell$value)
-  expect_true(any(vapply(pValues, is.numeric, logical(1L))))
-  expect_true("-" %in% pValues)
+  expect_false("p" %in% names(results$parTable$asDF))
+  contrasts <- results$parameterContrastTable$asDF
+  expect_equal(contrasts$Parameter, rep(c("A", "K"), 3L))
+  expect_equal(contrasts$var[!is.na(contrasts$var)], c("weight: M1", "weight: M2", "size: M1"))
+  expect_true(all(is.finite(contrasts$p)))
 })
 
 
@@ -586,13 +589,12 @@ test_that("interaction curves apply joint levels to every affected parameter", {
 })
 
 
-test_that("plot profiles use observed interaction combinations once per term", {
+test_that("the profile grid uses only observed joint categorical combinations", {
   data <- data.frame(year = factor(c("2004", "2005", "2005", "2005")), sex = factor(c("F", "F", "M", "M")),
     site = factor(c("A", "B", "A", "B")))
-  fixed <- list(logA = list("year", "sex", c("sex", "year")), logK = list(c("year", "sex"), "site"))
-  settings <- fixed_curve_settings(data, fixed)
-  expect_identical(settings, list(c(year = "2004", sex = "F"), c(year = "2005", sex = "F"),
-    c(year = "2005", sex = "M"), c(site = "A"), c(site = "B")))
+  grid <- profile_grid(data, names(data))$rows
+  expect_equal(nrow(grid), 4L)
+  expect_equal(grid, data[c(1L, 3L, 2L, 4L), ])
 })
 
 
@@ -612,7 +614,8 @@ test_that("Single displays marginal intervals for both coordinates of critical p
   expect_named(points, c("var", "Point", "Axis", "Estimate", "Lower", "Upper", "Identified"))
   expect_equal(points$Identified[points$Axis == "time"], rep("200/200 (100.0%)", 4L))
   par <- result$parTable$asDF
-  expect_true(all(par$p == "-"))
+  expect_false("p" %in% names(par))
+  expect_false(result$parameterContrastTable$visible)
   beta <- setNames(par$Estimate, par$Parameter)
   fractions <- c((3 - sqrt(3)) / 6, .5, (3 + sqrt(3)) / 6, (3 + sqrt(6)) / 6)
   times <- beta[["Ti"]] + qlogis(fractions) / (4 * beta[["K"]])
@@ -702,7 +705,7 @@ test_that("categorical profiles share coefficient draws for points, AUC and rank
   expect_equal(auc$Statistic, rep(c("AUC", "Rank (%)"), 4L))
   expect_equal(which(!is.na(auc$Profile)), c(1L, 5L))
   expect_equal(auc$Profile[c(1L, 5L)], c("treatment = A", "treatment = B"))
-  expect_equal(which(!is.na(auc$var)), c(1L, 5L))
+  expect_equal(which(!is.na(auc$var)), 1L)
   expected <- c(100, 120) * diff(log1p(exp(.32 * (c(4, 18) - 10)))) / .32
   expect_lt(max(abs(auc$Estimate[c(1L, 5L)] - expected)), 1)
   expect_equal(auc$Estimate[1L], ref$Estimate[1L])

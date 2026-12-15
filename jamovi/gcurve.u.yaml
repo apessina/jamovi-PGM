@@ -160,6 +160,20 @@ children:
                           ghostText: drag variables here
                           template:
                             type: TermLabel
+      - type: LayoutBox
+        margin: large
+        stretchFactor: 1
+        children:
+          - type: Label
+            label: Profiles
+            style: list
+            children:
+              - type: CheckBox
+                name: parameterContrasts
+                children:
+                  - type: ComboBox
+                    name: parameterAdjustment
+                    enable: (parameterContrasts)
   - type: CollapseBox
     label: Random Effects
     collapsed: true
@@ -221,14 +235,20 @@ children:
                     type: CheckBox
                     optionName: gofMetrics
                     optionPart: bic
+                  # Retain the saved option and hide its control in the release panel.
                   - name: gofMetrics_r2
                     type: CheckBox
                     optionName: gofMetrics
                     optionPart: r2
+                    stage: 1
                   - name: gofMetrics_r2adj
                     type: CheckBox
                     optionName: gofMetrics
                     optionPart: r2adj
+                  - name: gofMetrics_lrt
+                    type: CheckBox
+                    optionName: gofMetrics
+                    optionPart: lrt
                 name: gofMetrics
           - type: LayoutBox
             cell:

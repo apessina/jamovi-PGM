@@ -59,80 +59,6 @@ get_fixed_vcov <- function(fit, betaTrans) {
 }
 
 
-## Fixed-effects inference according to model type
-get_fixed_inference <- function(fit) {
-  
-  ## NLME
-  if (inherits(fit, "nlme")) {
-    
-    tab <- summary(fit)$tTable
-    
-    return(
-      data.frame(
-        estimate  = as.numeric(tab[, 1]),
-        se        = as.numeric(tab[, 2]),
-        df        = as.numeric(tab[, 3]),
-        statistic = as.numeric(tab[, 4]),
-        p         = as.numeric(tab[, 5]),
-        row.names = rownames(tab)
-      )
-    )
-  }
-  
-  
-  ## GNLS
-  if (inherits(fit, "gnls")) {
-    
-    tab <- summary(fit)$tTable
-    
-    df <- fit$dims[["N"]] -
-      fit$dims[["p"]]
-    
-    return(
-      data.frame(
-        estimate  = as.numeric(tab[, 1]),
-        se        = as.numeric(tab[, 2]),
-        df        = rep(
-          as.numeric(df),
-          nrow(tab)
-        ),
-        statistic = as.numeric(tab[, 3]),
-        p         = as.numeric(tab[, 4]),
-        row.names = rownames(tab)
-      )
-    )
-  }
-  
-  
-  ## NLS / nlsLM
-  if (inherits(fit, "nls")) {
-    
-    tab <- summary(fit)$coefficients
-    
-    return(
-      data.frame(
-        estimate  = as.numeric(tab[, 1]),
-        se        = as.numeric(tab[, 2]),
-        df        = rep(
-          stats::df.residual(fit),
-          nrow(tab)
-        ),
-        statistic = as.numeric(tab[, 3]),
-        p         = as.numeric(tab[, 4]),
-        row.names = rownames(tab)
-      )
-    )
-  }
-  
-  
-  stop(
-    "ERROR: Unsupported fitted model class: ",
-    paste(class(fit), collapse = ", "),
-    call. = FALSE
-  )
-}
-
-
 ## get fixed y_hats according to model type
 get_fitted_response <- function(fit) {
   
@@ -275,657 +201,189 @@ pooled_subject_acf <- function(
   )
 }
 
+## Keep the likelihood and model structure needed for the next setup of this response.
+lrt_setup <- function(setup, fittedmodel, rows, phases) {
+  
+  fit <- fittedmodel$fit
+  likelihood <- tryCatch(stats::logLik(fit), error = function(e) NULL)
+  mixed <- inherits(fit, "nlme")
+  
+  list(
+    label = setup$setupLabel,
+    model = setup$model,
+    phases = phases,
+    asymptote = ur_fixed_asymptote(setup$fixValue),
+    variance = setup$errorVarType,
+    correlation = setup$errorCorType,
+    fixedTerms = fittedmodel$fixedTerms,
+    randomGroups = Filter(length, fittedmodel$randomGroups),
+    grouping = if (mixed) names(fit$groups),
+    mixed = mixed,
+    ml = !mixed || identical(fit$method, "ML"),
+    converged = fittedmodel$converged,
+    rows = rows,
+    nobs = stats::nobs(fit),
+    logLik = if (length(likelihood) && is.finite(likelihood)) as.numeric(likelihood) else NA,
+    df = if (length(likelihood)) attr(likelihood, "df") else NA_integer_,
+    zeroFitted = any(get_fitted_response(fit) == 0, na.rm = TRUE)
+  )
+}
 
-## 
-reference_profile <- function(
-    p,
-    context
-) {
+## Require a known regular nesting in the direction defined by the setup order.
+lrt_pair_issue <- function(reduced, full) {
+
+  if (!identical(reduced$rows, full$rows) || reduced$nobs != length(reduced$rows) || full$nobs != length(full$rows))
+    return("The setups used different observations.")
+
+  failed <- c(if (!reduced$converged) reduced$label, if (!full$converged) full$label)
+
+  if (length(failed))
+    return(paste0("Final optimization reported a convergence problem in ", paste(failed, collapse = ", "), "."))
+  if (!all(is.finite(c(reduced$logLik, full$logLik))))
+    return("A finite log-likelihood was unavailable.")
+  if (reduced$mixed != full$mixed || !identical(reduced$randomGroups, full$randomGroups) ||
+      !identical(reduced$grouping, full$grouping))
+    return("Changes to the random-effects structure require separate calibration.")
+  if (!reduced$ml || !full$ml)
+    return("The setups must use maximum likelihood.")
+
+  if (reduced$phases != full$phases || (reduced$model != full$model && full$model != "richards"))
+    return("The growth functions are not nested in this order.")
+  if (!identical(reduced$asymptote, full$asymptote) &&
+      (full$phases != 1L || is.null(reduced$asymptote) || !is.null(full$asymptote)))
+    return("This change to the asymptote is not a supported nesting.")
+  shared <- names(reduced$fixedTerms)
+  if (!identical(reduced$fixedTerms, full$fixedTerms[shared]))
+    return("The shared growth parameters have different fixed-effect specifications.")
+
+  if (reduced$variance != full$variance) {
+    if (full$variance == "cpower" && reduced$variance %in% c("none", "power"))
+      return("Adding constant plus power variance requires separate calibration.")
+    if (reduced$variance != "none" || !full$variance %in% c("power", "exp"))
+      return("The variance functions are not nested in this order.")
+    if (full$variance == "power" && reduced$zeroFitted)
+      return("The power variance comparison requires nonzero fitted values in the reduced model.")
+  }
   
-  vars <- pgm_term_variables(
-    context$fixedTerms[[p]]
-  )
+  if (reduced$correlation != full$correlation) {
+    if (reduced$correlation == "none" && full$correlation == "car1")
+      return("Adding CAR(1) requires boundary calibration.")
+    if (reduced$correlation != "none" || full$correlation != "ar1")
+      return("The correlation structures are not nested in this order.")
+  }
   
-  data <- context$data
+  NULL
+}
+
+setup_lrt <- function(reduced, full) {
   
-  if (!length(vars))
-    return(data.frame())
+  result <- list(logLik = full$logLik, LR = NA, df = NA, p = NA)
+  if (is.null(reduced)) return(result)
+  issue <- lrt_pair_issue(reduced, full)
   
-  values <- setNames(
-    vector(
-      "list",
-      length(vars)
-    ),
-    vars
-  )
-  
-  for (v in vars) {
-    
-    x <- data[[v]]
-    
-    if (is.factor(x)) {
-      
-      lev <- levels(x)
-      
-      if (!length(lev)) {
-        stop(
-          "Factor predictor has no levels: ",
-          v,
-          call. = FALSE
-        )
-      }
-      
-      values[[v]] <- factor(
-        lev[1],
-        levels = lev,
-        ordered = is.ordered(x)
-      )
-      
+  if (is.null(issue)) {
+    df <- full$df - reduced$df
+    LR <- 2 * (full$logLik - reduced$logLik)
+    tolerance <- sqrt(.Machine$double.eps) * max(1, abs(full$logLik), abs(reduced$logLik))
+    if (!is.finite(df) || df <= 0) {
+      issue <- "The current setup must have more estimated parameters than the preceding setup."
+    } else if (LR < -tolerance) {
+      issue <- "The current setup has a lower log-likelihood than the preceding setup."
     } else {
-      
-      values[[v]] <- 0
+      result$LR <- max(0, LR)
+      result$df <- as.integer(df)
+      result$p <- stats::pchisq(result$LR, df, lower.tail = FALSE)
     }
   }
   
-  as.data.frame(
-    values,
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
+  if (!is.null(issue)) result$note <- paste0("Compared with ", reduced$label, ". ", issue)
+  result
 }
 
 
-##
-profile_settings <- function(profile) {
-  
-  if (!ncol(profile))
-    return(character(0))
-  
-  setNames(
-    vapply(
-      names(profile),
-      function(v)
-        as.character(
-          profile[[v]][1]
-        ),
-      character(1)
-    ),
-    names(profile)
-  )
-}
+## Draw on the estimation scale and keep the analysis reproducible.
+critical_coefficient_draws <- function(beta, covariance, n, seed = 2718L) {
+  if (is.null(covariance) || any(!is.finite(covariance)) || any(!is.finite(beta))) return(NULL)
+  eig <- eigen((covariance + t(covariance)) / 2, symmetric = TRUE)
+  tolerance <- max(abs(eig$values)) * sqrt(.Machine$double.eps)
+  if (any(eig$values < -tolerance)) return(NULL)
 
-
-##
-effect_design_profile <- function(
-    p,
-    effect,
-    context
-) {
-  
-  fixedTerms <- context$fixedTerms
-  data <- context$data
-  
-  formula <- pgm_fixed_formula(
-    parameter = p,
-    terms = fixedTerms[[p]]
-  )
-  
-  termObj <- stats::delete.response(
-    stats::terms(formula)
-  )
-  
-  ref <- reference_profile(
-    p = p,
-    context = context
-  )
-  
-  Xref <- stats::model.matrix(
-    termObj,
-    data = ref
-  )
-  
-  mmName <- substring(
-    effect,
-    nchar(p) + 2L
-  )
-  
-  column <- match(
-    mmName,
-    colnames(Xref)
-  )
-  
-  if (is.na(column)) {
-    stop(
-      "Could not identify model-matrix column for fixed effect ",
-      effect,
-      ".",
-      call. = FALSE
-    )
-  }
-  
-  assign <- attr(
-    Xref,
-    "assign"
-  )[[column]]
-  
-  termLabels <- attr(
-    termObj,
-    "term.labels"
-  )
-  
-  if (
-    assign < 1L ||
-    assign > length(termLabels)
-  ) {
-    stop(
-      "Could not identify model term for fixed effect ",
-      effect,
-      ".",
-      call. = FALSE
-    )
-  }
-  
-  components <- jmvcore::decomposeTerm(
-    termLabels[[assign]]
-  )
-  
-  candidates <- setNames(
-    lapply(
-      components,
-      function(v) {
-        
-        x <- data[[v]]
-        
-        if (is.factor(x)) {
-          
-          lev <- levels(x)
-          
-          if (length(lev) < 2L)
-            return(character(0))
-          
-          return(lev[-1])
-        }
-        
-        1
-      }
-    ),
-    components
-  )
-  
-  if (any(lengths(candidates) == 0L)) {
-    stop(
-      "Could not construct predictor profile for fixed effect ",
-      effect,
-      ".",
-      call. = FALSE
-    )
-  }
-  
-  grid <- expand.grid(
-    candidates,
-    KEEP.OUT.ATTRS = FALSE,
-    stringsAsFactors = FALSE
-  )
-  
-  selectedProfile <- NULL
-  selectedDesign <- NULL
-  
-  for (i in seq_len(nrow(grid))) {
-    
-    profile <- ref
-    
-    for (v in components) {
-      
-      x <- data[[v]]
-      value <- grid[[v]][i]
-      
-      if (is.factor(x)) {
-        
-        profile[[v]] <- factor(
-          value,
-          levels = levels(x),
-          ordered = is.ordered(x)
-        )
-        
-      } else {
-        
-        profile[[v]] <- as.numeric(
-          value
-        )
-      }
-    }
-    
-    X <- stats::model.matrix(
-      termObj,
-      data = profile
-    )
-    
-    target <- X[
-      1,
-      mmName
-    ]
-    
-    if (
-      is.finite(target) &&
-      abs(target) >
-      sqrt(.Machine$double.eps)
-    ) {
-      
-      selectedProfile <- profile
-      selectedDesign <- X[
-        1,
-        ,
-        drop = TRUE
-      ]
-      
-      break
-    }
-  }
-  
-  if (is.null(selectedProfile)) {
-    stop(
-      "Could not construct predictor profile for fixed effect ",
-      effect,
-      ".",
-      call. = FALSE
-    )
-  }
-  
-  list(
-    design = selectedDesign,
-    profile = selectedProfile
-  )
-}
-
-
-## Map fitted coefficients to the structural parameters of one profile
-build_profile <- function(
-    p,
-    effect = NULL,
-    context
-) {
-  
-  transPars <- context$transPars
-  betaTrans <- context$betaTrans
-  interceptNames <- context$interceptNames
-  
-  M <- matrix(
-    0,
-    nrow = length(transPars),
-    ncol = length(betaTrans),
-    dimnames = list(
-      transPars,
-      names(betaTrans)
-    )
-  )
-  
-  ## Reference intercept for every structural parameter
-  for (q in transPars) {
-    M[q, interceptNames[[q]]] <- 1
-  }
-  
-  profile <- reference_profile(
-    p = p,
-    context = context
-  )
-  
-  if (!is.null(effect)) {
-    
-    effectProfile <-
-      effect_design_profile(
-        p = p,
-        effect = effect,
-        context = context
-      )
-    
-    design <- effectProfile$design
-    profile <- effectProfile$profile
-    
-    designNames <- vapply(
-      names(design),
-      function(x) {
-        
-        if (identical(
-          x,
-          "(Intercept)"
-        )) {
-          interceptNames[[p]]
-          
-        } else {
-          paste0(
-            p,
-            ".",
-            x
-          )
-        }
-      },
-      character(1)
-    )
-    
-    if (!all(
-      designNames %in%
-      names(betaTrans)
-    )) {
-      stop(
-        "Fixed-effect design does not match fitted coefficients for parameter ",
-        p,
-        ".",
-        call. = FALSE
-      )
-    }
-    
-    ## Only the parameter targeted by this contrast uses the new design row
-    M[p, ] <- 0
-    M[p, designNames] <- as.numeric(design)
-  }
-  
-  x <- as.numeric(M %*% betaTrans)
-  names(x) <- transPars
-  
-  list(
-    x = x,
-    M = M,
-    settings =
-      profile_settings(profile)
-  )
-}
-
-
-## Select observed profiles for categorical interactions and remaining factors
-fixed_curve_settings <- function(data, fixedTerms) {
-  terms <- unlist(lapply(fixedTerms, pgm_normalize_terms), recursive = FALSE, use.names = FALSE)
-  variables <- unique(unlist(terms, use.names = FALSE))
-  factors <- variables[vapply(data[variables], is.factor, logical(1L))]
-  interactions <- Filter(function(term) length(term) > 1L && all(term %in% factors), terms)
-  ## A term assigned in several parameters produces one set of profiles.
-  interactions <- unique(lapply(interactions, function(term) intersect(factors, term)))
-  groups <- c(interactions, as.list(setdiff(factors, unlist(interactions, use.names = FALSE))))
-  unlist(lapply(groups, function(group) {
-    observed <- unique(data[group])
-    observed <- observed[do.call(order, unname(rev(as.list(observed)))), , drop = FALSE]
-    lapply(seq_len(nrow(observed)), function(i) profile_settings(observed[i, , drop = FALSE]))
-  }), recursive = FALSE, use.names = FALSE)
-}
-
-
-## Map reference structural parameters to their fitted intercepts.
-reference_curve_design <- function(fittedpar) {
-  pars <- names(fittedpar$betaTrans)
-  coefficients <- names(fittedpar$betaAll)
-  M <- matrix(0, length(pars), length(coefficients), dimnames = list(pars, coefficients))
-  M[cbind(pars, fittedpar$interceptNames)] <- 1
-  M
-}
-
-
-## Apply each profile to all structural parameters on the fitted scale
-fixed_curve_profiles <- function(fittedmodel, fittedpar, mspec) {
-  data <- fittedmodel$fitData
-  fixedTerms <- fittedmodel$fixedTerms
-  settings <- fixed_curve_settings(data, fixedTerms)
-  if (!length(settings))
-    return(list())
-
-  factors <- unique(unlist(lapply(settings, names), use.names = FALSE))
-  rows <- seq_along(settings)
-  designs <- rep(list(reference_curve_design(fittedpar)), length(rows))
-  context <- list(fixedTerms = fixedTerms, data = data)
-  coefficients <- fittedpar$betaAll
-  ## Reuse contrasts from the fitting data. Stored nlme contrasts can relabel columns.
-  contrasts <- Filter(Negate(is.null), lapply(data[factors], attr, which = "contrasts"))
-
-  for (p in names(fixedTerms)[lengths(fixedTerms) > 0L]) {
-    ref <- reference_profile(p, context)
-    values <- ref[rep(1L, length(rows)), , drop = FALSE]
-    for (v in intersect(names(ref), factors)) {
-      configured <- vapply(settings, function(profile) profile[v], character(1L))
-      select <- !is.na(configured)
-      values[[v]][select] <- configured[select]
-    }
-    ## Use the fitted design, including interactions and the original factor contrasts.
-    formula <- stats::delete.response(stats::terms(pgm_fixed_formula(p, fixedTerms[[p]])))
-    design <- stats::model.matrix(formula, values, contrasts.arg = contrasts[intersect(names(contrasts), names(ref))])
-    coefNames <- paste0(p, ".", colnames(design))
-    if (!all(coefNames %in% names(coefficients)))
-      stop("Fixed-effect design does not match fitted coefficients for parameter ", p, ".", call. = FALSE)
-    for (i in rows) {
-      designs[[i]][p, ] <- 0
-      designs[[i]][p, coefNames] <- design[i, ]
-    }
-  }
-
-  lapply(rows, function(i) {
-    M <- designs[[i]]
-    list(settings = settings[[i]], beta = mspec$backtransform(drop(M %*% coefficients)), design = M)
+  oldKind <- RNGkind()
+  oldSeed <- get0(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  on.exit({
+    do.call(RNGkind, as.list(oldKind))
+    if (is.null(oldSeed)) rm(".Random.seed", envir = .GlobalEnv)
+    else assign(".Random.seed", oldSeed, envir = .GlobalEnv)
   })
+  set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion")
+  Z <- matrix(stats::rnorm(length(beta) * n), nrow = length(beta))
+  draws <- eig$vectors %*% (sqrt(pmax(eig$values, 0)) * Z)
+  rownames(draws) <- names(beta)
+  sweep(draws, 1L, beta, "+")
 }
 
 
-##
-reference_levels <- function(
-    p,
-    context
-) {
-  
-  profile_settings(
-    reference_profile(
-      p = p,
-      context = context
-    )
-  )
+## A growth-rate peak of the total curve is distinct from a phase inflection.
+critical_interval_times <- function(cp) {
+  first <- unlist(pgm_critical_point_times(cp))
+  if (isTRUE(cp$totalInflection)) names(first)[names(first) == "iPoint"] <- "iPointTotal"
+  c(first, unlist(pgm_critical_point_times(cp, phase2 = TRUE)))
 }
 
 
-##
-make_label <- function(
-    p,
-    settings = NULL,
-    context
-) {
-  
-  natural <-
-    context$naturalNames[[p]]
-  
-  if (is.null(settings)) {
-    settings <- reference_levels(
-      p = p,
-      context = context
-    )
-  }
-  
-  if (!length(settings))
-    return(natural)
-  
-  paste0(
-    natural,
-    " [",
-    paste(
-      names(settings),
-      settings,
-      sep = " = ",
-      collapse = ", "
-    ),
-    "]"
-  )
+critical_point_estimates <- function(cp, Wderivs) {
+  times <- critical_interval_times(cp)
+  times <- times[is.finite(times)]
+  cbind(time = times, response = vapply(times, Wderivs$W, numeric(1L)))
 }
 
 
-## Build one natural-scale table row
-make_row <- function(
-    p,
-    effect = NULL,
-    context
-) {
-  
-  betaTrans <- context$betaTrans
-  covmTrans <- context$covmTrans
-  infer <- context$infer
-  mspec <- context$mspec
-  transPars <- context$transPars
-  naturalNames <- context$naturalNames
-  crit <- context$crit
-  
-  profile <- build_profile(
-    p = p,
-    effect = effect,
-    context = context
-  )
-  
-  x <- profile$x
-  M <- profile$M
-  
-  naturalName <- naturalNames[[p]]
-  
-  natural <- mspec$backtransform(
-    x
-  )
-  
-  estimate <- as.numeric(
-    natural[[naturalName]]
-  )
-  
-  se <- lower <- upper <- NA_real_
-  
-  if (!is.null(covmTrans)) {
-    
-    J <- mspec$jacobian(
-      x
-    )
-    
-    gBeta <- as.numeric(
-      J[
-        naturalName,
-        transPars,
-        drop = FALSE
-      ] %*% M
-    )
-    
-    names(gBeta) <- colnames(M)
-    
-    varNatural <- as.numeric(
-      t(gBeta) %*%
-        covmTrans %*%
-        gBeta
-    )
-    
-    se <- sqrt(
-      pmax(
-        varNatural,
-        0
-      )
-    )
-    
-    
-    ## W0 depends jointly on the final asymptote and eta0
-    if (naturalName == "W0") {
-      
-      if (
-        is.finite(estimate) &&
-        estimate > 0
-      ) {
-        
-        gLog <- gBeta /
-          estimate
-        
-        varLog <- as.numeric(
-          t(gLog) %*%
-            covmTrans %*%
-            gLog
-        )
-        
-        seLog <- sqrt(
-          pmax(
-            varLog,
-            0
-          )
-        )
-        
-        lower <- estimate *
-          exp(-crit * seLog)
-        
-        upper <- estimate *
-          exp(crit * seLog)
-      }
-      
-      
-    } else if (naturalName == "Ti2") {
-      ## Use the joint gradient because Ti2 depends on Ti1 and the interval
-      lower <- estimate - crit * se
-      upper <- estimate + crit * se
-    } else {
-      
-      L <- M[
-        p,
-        ,
-        drop = TRUE
-      ]
-      
-      varEta <- as.numeric(
-        t(L) %*%
-          covmTrans %*%
-          L
-      )
-      
-      seEta <- sqrt(
-        pmax(
-          varEta,
-          0
-        )
-      )
-      
-      xLower <- x
-      xUpper <- x
-      
-      xLower[[p]] <-
-        x[[p]] -
-        crit * seEta
-      
-      xUpper[[p]] <-
-        x[[p]] +
-        crit * seEta
-      
-      lower <- as.numeric(
-        mspec$backtransform(
-          xLower
-        )[[naturalName]]
-      )
-      
-      upper <- as.numeric(
-        mspec$backtransform(
-          xUpper
-        )[[naturalName]]
-      )
+## A fitted curve is evaluated once per draw for the requested descriptors.
+curve_descriptor_draws <- function(op, t, estimates, auc, draws, mspec, setup,
+                                   criticalPoints, checkpoint, pointN, aucN) {
+  keys <- rownames(estimates)
+  if (!length(keys)) pointN <- 0L
+  if (is.null(auc)) aucN <- 0L
+  if (is.null(draws) || max(pointN, aucN) == 0L) return(list())
+
+  pointValues <- if (pointN > 0L) array(NA_real_, dim = c(length(keys), 2L, pointN))
+  aucValues <- if (aucN > 0L) matrix(NA_real_, nrow = length(auc$metrics), ncol = aucN,
+                                     dimnames = list(names(auc$metrics), NULL))
+  for (i in seq_len(max(pointN, aucN))) {
+    if ((i - 1L) %% 25L == 0L) checkpoint()
+    functions <- tryCatch(suppressWarnings({
+      natural <- mspec$backtransform(draws[, i])
+      if (all(is.finite(natural)))
+        ur_derivative_functions(natural, setup$model, op$modelParam, setup$fixValue, mspec$phases)
+    }), error = function(e) NULL)
+    if (is.null(functions)) next
+
+    if (i <= pointN) {
+      candidate <- tryCatch(suppressWarnings({
+        simulated <- critical_interval_times(criticalPoints(op, t, functions, op$thValue))[keys]
+        cbind(simulated, vapply(simulated, function(x) {
+          if (is.finite(x)) functions$W(x) else NA_real_
+        }, numeric(1L)))
+      }), error = function(e) NULL)
+      if (!is.null(candidate)) pointValues[, , i] <- candidate
     }
+    if (i <= aucN)
+      aucValues[, i] <- unlist(suppressWarnings(compute_auc(op, t, functions, auc$interval, collectNotes = FALSE)$metrics))
   }
-  
-  
-  ## p-values only for fixed-effect contrasts
-  pvalue <- NA_real_
-  
-  if (
-    !is.null(effect) &&
-    effect %in% rownames(infer)
-  ) {
-    
-    pvalue <- infer[
-      effect,
-      "p"
-    ]
+  list(points = pointValues, auc = aucValues)
+}
+
+
+## Percentile intervals are conditional on successful evaluation.
+simulation_summary <- function(values, valid = is.finite(values)) {
+  result <- list(lower = NA_real_, upper = NA_real_, identified = NA_integer_)
+  if (!length(values)) return(result)
+  result$identified <- sum(valid)
+  if (mean(valid) >= 0.95) {
+    limits <- stats::quantile(values[valid], probs = c(0.025, 0.975), names = FALSE)
+    result$lower <- limits[1L]
+    result$upper <- limits[2L]
   }
-  
-  
-  data.frame(
-    Parameter = make_label(
-      p = p,
-      settings = profile$settings,
-      context = context
-    ),
-    parvalue = as.numeric(estimate),
-    parerror = as.numeric(se),
-    parlower = as.numeric(lower),
-    parupper = as.numeric(upper),
-    parp = as.numeric(pvalue),
-    stringsAsFactors = FALSE
-  )
+  result
 }
 

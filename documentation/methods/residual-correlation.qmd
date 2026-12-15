@@ -45,9 +45,7 @@ $$
 -1<\phi<1.
 $$
 
-AR(1) is most naturally interpreted when observations are ordered and approximately equally spaced.
-
-The model describes correlation by discrete measurement lag rather than by arbitrary continuous temporal distance.
+AR(1) uses integer-valued time, such as measurement occasions numbered 0, 1, 2, and so on. Its correlations depend on the number of time units between observations. Select **CAR(1)** for a continuous time scale.
 
 ## CAR(1)
 

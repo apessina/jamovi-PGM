@@ -57,7 +57,7 @@ When parameter-specific predictors are fitted:
 
 > Systematic variation in the growth parameters was modeled using fixed effects. The parameter [A/K/Ti/W0/d] included effects of [predictors]. The interaction between [X] and [Z] was included to allow the effect of one predictor on the growth parameter to depend on the level of the other.
 
-PGM reports coefficient-level p-values on the model estimation scale. For factors or interactions represented by several coefficients, these should not be described as omnibus tests unless an appropriate joint test has been performed separately.
+For a profile comparison, report the two predictor settings, the natural-scale difference and its standard error. Identify the multiplicity adjustment and the comparisons included in the family. The p-value tests the difference for the stated pair of profiles.
 
 ### Residual autocorrelation
 

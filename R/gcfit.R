@@ -1,6 +1,13 @@
 
 # functions for model fit in gccurve.b.R
 
+## nlme may recover from an LME-step warning in a later outer iteration.
+nlme_converged <- function(iterations, warnings) {
+  if (!length(warnings)) return(TRUE)
+  warnedAt <- suppressWarnings(as.integer(sub("^Iteration ([0-9]+), LME step:.*", "\\1", warnings)))
+  length(iterations) == 1L && is.finite(iterations) && all(!is.na(warnedAt) & warnedAt < iterations)
+}
+
 ## Fit first a nlsLM model and provide initial estimations for subsequent 
 ## models, when needed or requested
 pgm_fit <- function(
@@ -10,7 +17,8 @@ pgm_fit <- function(
     fixedTerms,
     randomTerms,
     evartype,
-    ecortype
+    ecortype,
+    axisNames = c("t", "y")
 ) {
 
   ## Standard estimation methods
@@ -19,9 +27,20 @@ pgm_fit <- function(
   randomInfo <- NULL
   evarEq <- "Homoscedastic errors"
   ecorEq <- "Independent errors"
+  converged <- TRUE
   mformula <- mspec$mformula
   tparinit <- mspec$tparinit
   naturalNames <- mspec$naturalNames
+
+  time <- fitData[[axisNames[1L]]]
+  if (ecortype == "ar1" && any(!is.finite(time) | time != trunc(time)))
+    stop("AR(1) requires integer-valued time. Use CAR(1) for continuous time.", call. = FALSE)
+
+  if (!identical(axisNames, c("t", "y"))) {
+    replacements <- setNames(lapply(axisNames, as.name), c("t", "y"))
+    modelCall <- do.call("substitute", list(mformula, replacements))
+    mformula <- as.formula(modelCall, env = environment(mformula))
+  }
 
   ## Model frames need initial bindings for the local W0 bisection variables
   if (length(mspec$fitWork)) {
@@ -82,6 +101,11 @@ pgm_fit <- function(
   randomGroupLabels <- randomPrepared$labels
   randomGroupComponents <- randomPrepared$components
   ## Match factor levels to the data effectively used by nlme/gnls
+  fixedVariables <- unique(unlist(fixedTerms, use.names = FALSE))
+  for (v in intersect(fixedVariables, names(fitData))) {
+    if (is.character(fitData[[v]]) || is.logical(fitData[[v]]))
+      fitData[[v]] <- factor(fitData[[v]])
+  }
   fitData <- droplevels(fitData)
   pgm_validate_fixed_terms(data = fitData, fixedTerms = fixedTerms)
   
@@ -157,7 +181,7 @@ pgm_fit <- function(
     )
     
     corFormula <- as.formula(
-      paste("~ t |", corGroupExpr)
+      paste("~", axisNames[1L], "|", corGroupExpr)
     )
     
     corGroupDisplay <- paste(
@@ -206,9 +230,10 @@ pgm_fit <- function(
     )
     
     ### Fit nlme -----
+    convergenceWarnings <- character()
     fit <- tryCatch(
       
-      nlme::nlme(
+      withCallingHandlers(nlme::nlme(
         model = mformula,
         data = fitData,
         fixed = fixedFormula,
@@ -217,7 +242,11 @@ pgm_fit <- function(
         weights = evarfunc,
         correlation = ecorfunc,
         method = "ML"
-      ),
+      ), warning = function(w) {
+        message <- conditionMessage(w)
+        if (grepl("converg", message, ignore.case = TRUE))
+          convergenceWarnings <<- c(convergenceWarnings, message)
+      }),
       
       error = function(e) {
         stop(
@@ -231,6 +260,7 @@ pgm_fit <- function(
       }
       
     )
+    converged <- nlme_converged(fit$numIter, convergenceWarnings)
     
     randomInfo <- paste0(
       paste(
@@ -287,6 +317,7 @@ pgm_fit <- function(
   } else {
     
     fit <- fitLM
+    converged <- isTRUE(fit$convInfo$isConv)
   }
   
 
@@ -373,6 +404,7 @@ pgm_fit <- function(
   
   list(
     fit = fit,
+    converged = converged,
     fitData = fitData,
     fixedTerms = fixedTerms,
     randomGroups = randomGroups,
