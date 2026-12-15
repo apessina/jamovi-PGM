@@ -481,7 +481,7 @@ window.Quarto = {
   <li><a href="#natural-scale-parameter-profiles" id="toc-natural-scale-parameter-profiles" class="nav-link" data-scroll-target="#natural-scale-parameter-profiles"><span class="header-section-number">8.6</span> Natural-scale parameter profiles</a></li>
   <li><a href="#standard-errors" id="toc-standard-errors" class="nav-link" data-scroll-target="#standard-errors"><span class="header-section-number">8.7</span> Standard errors</a></li>
   <li><a href="#confidence-intervals" id="toc-confidence-intervals" class="nav-link" data-scroll-target="#confidence-intervals"><span class="header-section-number">8.8</span> Confidence intervals</a></li>
-  <li><a href="#fixed-effect-p-values" id="toc-fixed-effect-p-values" class="nav-link" data-scroll-target="#fixed-effect-p-values"><span class="header-section-number">8.9</span> Fixed-effect p-values</a></li>
+  <li><a href="#parameter-contrasts" id="toc-parameter-contrasts" class="nav-link" data-scroll-target="#parameter-contrasts"><span class="header-section-number">8.9</span> Parameter contrasts</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/apessina/jamovi-PGM/edit/main/methods/estimation.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/apessina/jamovi-PGM/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -554,6 +554,7 @@ window.Quarto = {
 \]</span></p>
 <p>may be fitted simultaneously.</p>
 <p>A parameter with no assigned predictors is represented by an intercept-only formula.</p>
+<p>In the R interface, specify one record per parameter. For example, <code>fixedTerms = list(list(param = "A", terms = list(list("treatment"))))</code> assigns <code>treatment</code> to <code>A</code>.</p>
 </section>
 <section id="parameter-transformations" class="level2" data-number="8.4">
 <h2 data-number="8.4" class="anchored" data-anchor-id="parameter-transformations"><span class="header-section-number">8.4</span> Parameter transformations</h2>
@@ -586,11 +587,8 @@ d=\exp(\lambda)
 </section>
 <section id="natural-scale-parameter-profiles" class="level2" data-number="8.6">
 <h2 data-number="8.6" class="anchored" data-anchor-id="natural-scale-parameter-profiles"><span class="header-section-number">8.6</span> Natural-scale parameter profiles</h2>
-<p>The model is fitted on its estimation scale, but the parameter table reports values on the natural growth-parameter scale.</p>
-<p>For categorical predictors, the first observed factor level is used as the reference level.</p>
-<p>For continuous predictors, the reference profile is evaluated at zero.</p>
-<p>Rows corresponding to continuous effects represent the parameter profile at a predictor value of one relative to the zero reference profile.</p>
-<p>For interactions, the reported natural-scale parameter value includes the associated main-effect and interaction contributions required by that predictor profile.</p>
+<p><strong>Model Parameters</strong> reports estimates, standard errors and confidence intervals on the natural growth-parameter scale. Each parameter uses the settings from the fitted profiles that enter its calculation. For a derived parameter such as <span class="math inline">\(W_0\)</span> or <span class="math inline">\(T_{i,2}\)</span>, this includes the predictors for all of its components.</p>
+<p>PGM uses categorical combinations observed in the data for each fit and evaluates numeric predictors at their fitted-data medians. The curves use the complete combination of predictors. Each parameter table uses the distinct designs for that parameter, so predictors assigned only to other parameters do not multiply its rows.</p>
 </section>
 <section id="standard-errors" class="level2" data-number="8.7">
 <h2 data-number="8.7" class="anchored" data-anchor-id="standard-errors"><span class="header-section-number">8.7</span> Standard errors</h2>
@@ -628,13 +626,11 @@ J^\mathsf{T},
 <li>the fitted model is numerically unstable.</li>
 </ul>
 </section>
-<section id="fixed-effect-p-values" class="level2" data-number="8.9">
-<h2 data-number="8.9" class="anchored" data-anchor-id="fixed-effect-p-values"><span class="header-section-number">8.9</span> Fixed-effect p-values</h2>
-<p>When fixed effects are present, PGM reports coefficient-level p-values obtained from the fitted NLS/GNLS/NLME model on the model estimation scale.</p>
-<p>These are tests of individual model coefficients.</p>
-<p>They are not automatically omnibus tests of an entire multi-level factor or interaction term.</p>
-<p>For categorical predictors, coefficients are interpreted relative to the reference level.</p>
-<p>For interactions, the reported p-value corresponds to the relevant interaction coefficient on the estimation scale.</p>
+<section id="parameter-contrasts" class="level2" data-number="8.9">
+<h2 data-number="8.9" class="anchored" data-anchor-id="parameter-contrasts"><span class="header-section-number">8.9</span> Parameter contrasts</h2>
+<p><strong>Parameter Contrasts</strong> tests all pairs of distinct profiles for each parameter on the natural scale. For example, if treatment and sex enter <code>A</code> and only sex enters <code>K</code>, the table uses joint treatment and sex profiles for <code>A</code> and sex profiles for <code>K</code>.</p>
+<p>Each row reports Profile 1 minus Profile 2 and a two-sided Wald test of zero difference. PGM applies the delta method to the gradient of the difference and the joint covariance of all fitted fixed coefficients. This includes covariance between the two profiles and uncertainty from each component of a derived parameter.</p>
+<p>Holm is the default adjustment. Bonferroni and None are also available. Each adjustment applies to the distinct pairs for a single parameter and setup. The table reports the standard error and the p-value for the selected method. Significance symbols next to the parameter name use that same p-value.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
